@@ -67,13 +67,16 @@ const luna = {
 
 | 参数 | 调整位置 |
 | --- | --- |
+| 默认头姿和镜头 | 在 `FM Idle` 中调节颈部和头部，检查肩膀起伏时的视线、举手和耳环。用 [blocking.js](../src/stage/blocking.js) 里 `framing` 分支调整两人的近景机位。分开检查单人镜头和三人镜头。 |
 | 眼型与眉睫、嘴唇、露齿、发束 | 两份 GLB 的面部网格与 `FM Eyes`。眼睛的虹膜纹理与眼睑形态分开。表情目标顺序是 `Blink`、`Glance`、`Smile`。重新导出时保留 `FM Idle` 以及表情通道。 |
 | 刘海投影和眼窝底色 | 身体网格的 `COLOR_0` 存放随网格移动的局部阴影。保留归一化顶点色，避免眉眼、鼻尖和面颊之间的明暗过渡丢失。 |
 | 发丝与材质分区 | [performer.js](../src/actors/performer.js) 根据 `_FM_SHADE` 区分发丝、皮肤、五金和角色。发丝从绑定姿态取样，检查转头时的闪烁和远景锯齿。 |
 | 脸部光色 | [complexion.js](../src/actors/complexion.js) 在绑定坐标中定位鼻梁、鼻底、下唇和颧侧，以视空间法线调节光强。单位为身高的千分之一。改头部比例后同步核对两组眼心原点和嘴部高度。 |
 | 适用对象 | [model.js](../src/actors/model.js) 检查模型的 `asset.extras.phasePerformer` 和材质名。其他模型走通用渲染。保留单独的角色着色器缓存键，避免三人组复用到另一位的脸部坐标。 |
 
-`node --test tests/performer-colour.test.mjs` 会读取 GLB 内的顶点色、遮罩、表情目标和动画通道。运行 `node tests/p2-proof.mjs` 后，可在 `tests/shots/cast-proof/` 查看正面、侧面、近景和缩略图。站内截图见 [绫](gallery/aya-compare.jpg) 和 [莉希](gallery/rix-compare.jpg)。
+对照图取单人 S 演出的第 11.15 秒。以画面水平线为基准，画面左侧眼睛较低时记为负。绫的立绘和当前模型双眼连线分别约为 −16.5°、−17.1°，莉希约为 +31.3°、+32.1°。这些角度包含镜头滚转、透视和当下表情，不能直接当作头骨旋转值。
+
+`node --test tests/performer-*.test.mjs` 会读取两份 GLB 的顶点色、遮罩、表情和动作，检查头部朝向与循环衔接。用眼骨间距归一化后，还会核对角膜宽高、嘴部宽度和眼口距离。运行 `node tests/p2-proof.mjs` 后，可在 `tests/shots/cast-proof/` 查看正面、侧面、近景和缩略图。站内截图见 [绫](gallery/aya-compare.jpg) 和 [莉希](gallery/rix-compare.jpg)。
 
 ## 验证
 

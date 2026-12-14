@@ -159,15 +159,17 @@ export function placeActors(actors,shadows,options) {
       // pixel. The camera moves in the opposite direction to the insert.
       const beat=ease(-.32,1.32,progress)
       if(framing.character==='aya'){
-        yaw=mix(-.283,.076,beat)
+        yaw=mix(.079,-.096,beat)
         span*=mix(.97,.869,beat)
-        tilt=mix(.081,.039,beat)
+        tilt=mix(.041,-.012,beat)
+        roll=mix(.026,.048,beat)
         target.x+=height*mix(.007,-.013,beat)
       }else{
-        yaw=part===0?mix(.269,.004,beat):mix(-.397,-.07,beat)
+        yaw=part===0?mix(.038,-.151,beat):mix(-.175,.023,beat)
         span*=part===0?mix(1.06,.994,beat):mix(1.02,.948,beat)
         target.x+=height*mix(.002,.026,beat)
-        tilt=mix(.026,.089,beat)
+        tilt=mix(-.078,-.024,beat)
+        roll=mix(.043,.067,beat)
       }
     }
   } else if (part===2) {
