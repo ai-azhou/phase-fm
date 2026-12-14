@@ -35,6 +35,8 @@ try{
   await click('[aria-label="选用黄标唱机"]')
   for(const [p,id,label] of plan){
     await slot(p)
+    // Position eight now starts as the solo S, so select a B item first.
+    if(p===8)await click('[aria-label="选用冰川脉冲"]')
     await btn('改编')
     assert.equal(await $('.grade-selector .selected').innerText(),'B')
     await entry(path.join(dir,id+'.glb'))

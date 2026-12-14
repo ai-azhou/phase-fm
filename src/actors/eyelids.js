@@ -3,6 +3,8 @@ import { CanvasTexture, LinearFilter, MathUtils, Vector4 } from 'three'
 // Small independently drawn eyelid cels. Paths are in each illustration's original
 // coordinate system, ordered from the outer canthus to the inner canthus.
 const actors = {
+  // 奶蛙 has circular eyelids rendered directly in the illustration shader.
+  bobo: {beats:[3.01,6.56,9.95,12.53,12.91,16.89,19.21]},
   rix: {
     beats: [1.98, 5.54, 8.13, 8.44, 12.2, 16.5, 19.6],
     detail: [1312, 1199, 630, 168, 198, 126],

@@ -6,6 +6,7 @@ import {
 import { hologram, hologramUniforms, setHologram } from './hologram.js'
 import { findHead } from './landmarks.js'
 import { makeEyelids, eyeTiming } from './eyelids.js'
+import { radioDJ } from './bobo.js'
 import { cutCels } from './cels.js'
 import { hairCards } from './filaments.js'
 import { straps, silhouettes } from './wind.js'
@@ -67,6 +68,7 @@ const fragmentShader = /* glsl */`
     #endif
     return rgba;
   }
+  ${radioDJ}
   void main() {
     vec2 uv = artUV;
     vec2 stepSize = max(fwidth(uv) * 1.34, vec2(.0011));
@@ -83,6 +85,9 @@ const fragmentShader = /* glsl */`
     #endif
     // Premultiplied sRGB sampling keeps dark transparent pixels out of the mips.
     vec3 rgb = sRGBTransferEOTF(vec4(texel.rgb / texel.a, 1.)).rgb;
+    #ifdef BOBO_DJ
+      rgb=mascot(uv,rgb);
+    #endif
     #ifdef NIX_DISPLAY
       // A seven-bar emissive display on NIX's visor. Locate it in sheet
       // pixels, then shade in linear space before the common hologram pass.
@@ -273,13 +278,19 @@ function analyze(textures, portrait = false) {
   }
 }
 
-function makeLayer(textures, profile, face, x, y, h, lids, nix = false) {
-  const defines = nix ? {NIX_DISPLAY:1} : {}
+function makeLayer(textures, profile, face, x, y, h, lids, style) {
+  const defines = style==='nix' ? {NIX_DISPLAY:1} : {}
   const uniforms = {
     ...hologramUniforms(),
     art: { value: textures.art }, tint: { value: accent.A }, aspect: { value: profile.aspect },
     clock: { value: 0 }, light: { value: 1 }, pulse: { value: 0 }, sweep: { value: 2 },
     dimEdge: { value: profile.opaque ? 1 : 0 }
+  }
+  if(style==='bobo' || style==='bobo-face'){
+    defines.BOBO_DJ=1
+    if(style==='bobo-face')defines.BOBO_PORTRAIT=1
+    uniforms.closeEyes={value:0}
+    uniforms.djTime={value:0}
   }
   for (const key of ['blink', 'hair', 'cloth']) if (textures[key]) {
     defines['HAS_' + key.toUpperCase()] = 1
@@ -323,6 +334,10 @@ function layerTime(quad, t, motion, grade, light, eventTime, still, key) {
   u.tint.value = accent[grade] || accent.A
   u.pulse.value = Math.exp(-Math.pow((t - eventTime) * 4.5, 2))
   u.sweep.value = .64 - (t - eventTime) * 2.1
+  if(u.closeEyes){
+    u.djTime.value=still?0:t
+    u.closeEyes.value=still||u.blinkAmount?0:eyeTiming('bobo',t)
+  }
   if (u.eyelidFrame) u.eyelidFrame.value = still ? 0 : Math.round(11 * eyeTiming(key, t))
   // A custom lid is a single opaque replacement cel. Dissolving it over
   // the open eye would draw two irises/lash lines in the in-between frames.
@@ -456,7 +471,7 @@ export async function imageActor(spec) {
     const sheet=typeof spec.src==='string'&&!spec.fileHash&&!spec.object&&!spec.hair&&!spec.cloth&&
       textures.art.image.width===1024&&textures.art.image.height===1536
     const layered=sheet&&spec.cel===spec.id
-    const full = makeLayer(textures, profile, xy, (.5 - profile.center) * profile.aspect * h, (profile.bottom - .5) * h, h, lids,layered&&spec.id==='nix')
+    const full = makeLayer(textures, profile, xy, (.5 - profile.center) * profile.aspect * h, (profile.bottom - .5) * h, h, lids,layered&&spec.id)
     if(layered)bodyPanels=cutCels(full,spec.cel)
     if(sheet&&(layered||!('cel' in spec))&&silhouettes[spec.id]){
       fringe=hairCards(full,spec.id,true)
@@ -474,7 +489,8 @@ export async function imageActor(spec) {
         const hp = faceSize / clamp(positive(spec.portraitFaceSize, profileP.faceSize), .05, 1)
         const portraitLids = !tex.blink && !spec.ownPortrait && makeEyelids(spec.eyelids, true, tex.art)
         if (portraitLids) textures.portraitLids = portraitLids.texture
-        portrait = makeLayer(tex, profileP, fp, fx + (.5 - fp[0]) * hp * profileP.aspect, fy + (fp[1] - .5) * hp, hp, portraitLids)
+        const isBobo=layered&&spec.id==='bobo'&&!spec.ownPortrait&&tex.art.image.width===1536&&tex.art.image.height===1024
+        portrait = makeLayer(tex, profileP, fp, fx + (.5 - fp[0]) * hp * profileP.aspect, fy + (fp[1] - .5) * hp, hp, portraitLids,isBobo&&'bobo-face')
         if(portraitLids){
           if(layered)closePanels=cutCels(portrait,spec.cel+'-face')
           embellishment=hairCards(portrait,spec.eyelids)

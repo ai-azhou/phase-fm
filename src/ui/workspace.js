@@ -133,7 +133,7 @@ export class Workspace{
         ${round('X',depth?'关闭当前页':'关闭工作台',()=>this.back(),'close')}
       </header>
       <div class="editor-body ${depth||this.tab}" ?inert=${this.busy}>
-        ${this.audition?this.audition.view():this.form?this.form.view():this.tab==='setup'?this.arrange():this.tab==='library'?this.shelf():guide()}
+        ${this.audition?this.audition.view():this.form?this.form.view():this.tab==='setup'?this.arrange():this.tab==='library'?this.shelf():guide(this.changed?null:()=>{this.close();this.app.handle('demo')})}
       </div>
       ${this.audition?this.audition.footer():this.form?this.form.footer():this.footer()}
     </div>

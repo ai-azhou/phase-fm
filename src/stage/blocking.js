@@ -115,6 +115,7 @@ export function placeActors(actors,shadows,options) {
     const shoulder=subject.flat?unit:Math.max(.137*height,unit)
     const key=card.actors?.[0]?.ownPortrait ? null : card.actors?.[0]?.eyelids
     const marks={
+      bobo:[-.748,1.163,.166,1.04,1.38],
       aya:[-.88,.98,.11,.726,1.42],
       rix:[-1.26,-.23,-.64,.13,1.61],
       jin:[-.90,1.04,.23,.75,1.59]
@@ -143,6 +144,16 @@ export function placeActors(actors,shadows,options) {
     tilt=part===0?.017+.017*dolly:.112-.035*dolly
     roll=part===0?-.018-.018*dolly:.058+.012*dolly
     fov=part===0?28:31
+    if(card.actors?.[active]?.cel==='bobo' && !card.actors[active].ownPortrait && subject.artwork?.portrait){
+      // Broad, low-set eyes and an oversized collar. Keep the bottom edge
+      // of the portrait just outside the frame throughout the push-in.
+      const step=ease(-.13,1.12,progress)
+      span=facial*mix(1.96,1.768,step)
+      target.y=face.y-span*.132
+      target.x=face.x+span*mix(.049,-.048,step)
+      tilt=mix(.043,-.032,step)
+      roll=mix(.059,-.021,step)
+    }
     if(framing){
       // Match the look direction without pinning both pupils to the same
       // pixel. The camera moves in the opposite direction to the insert.

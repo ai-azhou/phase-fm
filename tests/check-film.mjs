@@ -23,8 +23,9 @@ try{
    await (await got).saveAs(dir+'/'+profile+'.mp4')
   }finally{clearInterval(timer)}
  }else{
-  const a=timeline.firstTimes[0],b=timeline.firstTimes[1],s=timeline.firstTimes[8]
-  const times=process.env.TIMES?JSON.parse(process.env.TIMES):[.4,.856,1.8,6.9,7.15,7.53,7.55,7.67,7.92,9.3,11.4,12.65,a+.43,a+1.36,a+1.6,a+2.38,b+.59,b+1.72,b+2.4,s+.55,s+1.12,s+1.33,s+1.49,s+1.62,s+1.79,s+1.81,s+2.16,s+2.84,s+5.48,s+10.23,s+16.33,s+21.47,timeline.end+.73,timeline.end+2.46]
+  const a=timeline.firstTimes[0],b=timeline.firstTimes[1],solo=timeline.firstTimes[7],s=timeline.firstTimes[8]
+  const extra=timeline.grade[7]==='S'?[1.62,1.81,2.84,5.48,10.23,16.33,21.47].map(t=>solo+t):[]
+  const times=process.env.TIMES?JSON.parse(process.env.TIMES):[.4,.856,1.8,6.9,7.15,7.53,7.55,7.67,7.92,9.3,11.4,12.65,a+.43,a+1.36,a+1.6,a+2.38,b+.59,b+1.72,b+2.4,...extra,s+.55,s+1.12,s+1.33,s+1.49,s+1.62,s+1.79,s+1.81,s+2.16,s+2.84,s+5.48,s+10.23,s+16.33,s+21.47,timeline.end+.73,timeline.end+2.46]
   let j=0
   for(const time of times){
     const base64=await page.evaluate(t=>window.frame(t),time)

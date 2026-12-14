@@ -15,7 +15,7 @@ try{
   await page.goto('http://127.0.0.1:'+(process.env.PORT||5280)+'/tests/actors.html')
   await page.waitForFunction(()=>window.ready)
   const checks={}
-  for(const id of ['aya','rix','jin','nova','echo','nix']){
+  for(const id of ['aya','rix','jin','nova','echo','nix','bobo']){
     const proof=await page.evaluate(async id=>{
       const {builtins}=await import('../src/core/pool.js')
       const {patterns}=await import('../src/actors/cels.js')
@@ -72,15 +72,24 @@ try{
             maxBorder=Math.max(maxBorder,rgba[(v*cv.width+u)*4+3])
           }
         }
-        for(const {rows} of patterns[key]||[]){
+        for(const {rows,vertical} of patterns[key]||[]){
+          const point=(x,y)=>vertical?[y,x]:[x,y]
           for(let i=1;i<rows.length;i++){
             const [x,y,z]=rows[i-1],[u,v,w]=rows[i]
-            measure([x,y],[u,v]);measure([x,z],[u,w])
+            measure(point(x,y),point(u,v));measure(point(x,z),point(u,w))
           }
           const [x,y,z]=rows.at(-1)
-          measure([x,y],[x,z])
+          measure(point(x,y),point(x,z))
         }
-        stages.push({key,panels:panels.length,strands:!!strands,coverage,restored,maxBorder,movement,depth,rootShift,light:!!art.material.defines.NIX_DISPLAY,blink:!!art.material.defines.HAS_BLINK,still:image(shot)})
+        let mascot=false
+        if(id==='bobo'){
+          const u=art.material.uniforms
+          tick(10.04)
+          const shut=u.closeEyes.value
+          tick(10.54)
+          mascot=art.material.defines.BOBO_DJ===1&&shut===1&&u.closeEyes.value===0&&u.djTime.value===10.54
+        }
+        stages.push({key,mascot,panels:panels.length,strands:!!strands,coverage,restored,maxBorder,movement,depth,rootShift,light:!!art.material.defines.NIX_DISPLAY,blink:!!art.material.defines.HAS_BLINK,still:image(shot)})
       }
       return {report,stages}
     },id)
@@ -88,6 +97,10 @@ try{
     assert.deepEqual(proof.report.info.warnings,[])
     for(const {key,still,...result} of proof.stages){
       if(key==='nix')assert.ok(result.light&&result.blink)
+      else if(key.startsWith('bobo')){
+        assert.ok(result.mascot,key+' DJ and blink')
+        if(key==='bobo')assert.ok(result.panels===1&&result.movement>.001&&result.depth>.0001)
+      }
       else assert.ok(result.strands&&(key==='aya-face'||result.panels>0)&&result.movement>.001&&result.depth>.0001,key)
       assert.ok(Math.abs(1-result.coverage)<1e-6,key+' drawing coverage')
       assert.ok(result.restored&&result.rootShift===0&&result.maxBorder<=10,key)
@@ -99,5 +112,5 @@ try{
   await writeFile(out+'/report.json',JSON.stringify(checks,null,2))
   assert.deepEqual(models,[])
   assert.deepEqual(errors,[])
-  console.log('PASS 6 default illustrations, 3 close-ups, no model requests')
+  console.log('PASS 7 default illustrations, 4 close-ups, no model requests')
 }finally{if(errors.length)console.error(errors);await browser.close()}

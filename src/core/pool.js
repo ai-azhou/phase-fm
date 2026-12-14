@@ -7,10 +7,22 @@ export const clone = value => structuredClone(value)
 export const id = () => Array.from(crypto.getRandomValues(new Uint32Array(3)),n=>n.toString(36)).join('-')
 export const MINIMUM = { A:'至少一张 A 或 S', S:'至少一张 S', none:'不设保底' }
 export const defaults = () => ({
-  mode:'manual', slots:['o0','nova','o1','o2','o3','o4','vinyl','o5','crew','o3'],
+  mode:'manual', slots:['o0','nova','o1','o2','o3','o4','vinyl','bobo','crew','o3'],
   rates:{S:5,A:15,B:80}, guarantee:'A', excluded:[]
 })
-export const profile = () => ({config:defaults(),cards:[],last:null,muted:false})
+const presetVersion=2
+export const profile = () => ({config:defaults(),cards:[],last:null,muted:false,presetVersion})
+// Upgrade only the exact factory presets shipped before the solo mascot.
+// Editing a deck back to an earlier order must survive subsequent reloads.
+export function currentProfile(data){
+  if(data.presetVersion!=null)return data
+  const cfg=data.config, base=defaults()
+  const previous=['o0','nova','o1','o2','o3','o4','vinyl','o5','crew','o3']
+  const factory=cfg?.mode==='manual' && cfg.guarantee===base.guarantee &&
+    cfg.excluded?.length===0 && grades.every(g=>cfg.rates?.[g]===base.rates[g]) &&
+    cfg.slots?.length===10 && previous.every((id,i)=>cfg.slots[i]===id || (i===6&&cfg.slots[i]==='o1'))
+  return {...data,presetVersion,config:factory?{...cfg,slots:base.slots}:cfg}
+}
 function actor(name,key,face,faceSize,portraitFace,portraitFaceSize) {
   const a={name,id:key,cel:key,kind:'image',src:'./cast/'+key+'.webp',face,faceSize,scale:1}
   if(portraitFace) Object.assign(a,{portrait:'./cast/'+key+'-face.webp',portraitFace,portraitFaceSize,eyelids:key})
@@ -41,6 +53,7 @@ export function actorVersion(a,kind) {
   const next=clone(saved?alternate:versions.get(a.id)[kind])
   return {...next,name:a.name,scale:a.scale,alternate:current}
 }
+const bobo=actor('奶蛙','bobo',[.49,.09],.157,[.496,.236],.502)
 const jin=actor('烬','jin',[.56,.069],.095,[.5,.164],.171)
 const nova=actor('诺瓦','nova',[.463,.096],.087)
 const echo=actor('伊可','echo',[.48,.074],.082)
@@ -52,7 +65,7 @@ const person=(id,grade,name,...actors)=>({id,grade,name,type:'person',actors,
   voice:grade==='S'?'./score/phase.mp3':grade==='A'?(id==='nix'?'./score/level.mp3':'./score/onair.mp3'):undefined})
 const orbNames = ['深潜回声','日落汽水','炽热节拍','柠檬电波','白噪音','冰川脉冲']
 export const builtins = [
-  person('crew','S','夜航电台',aya,rix,jin),person('aya','S','绫',aya),person('rix','S','莉希',rix),
+  person('crew','S','夜航电台',aya,rix,jin),person('bobo','S','奶蛙',bobo),person('aya','S','绫',aya),person('rix','S','莉希',rix),
   person('jin','S','烬',jin),person('nova','A','诺瓦',nova),person('nix','A','NIX-08',nix),
   ...orbNames.map((name,variant)=>({id:'o'+variant,grade:'B',name,type:'item',
     actors:[{id:'orb-'+variant,kind:'orb',object:true,name,variant}]})),
@@ -60,6 +73,7 @@ export const builtins = [
     src:'./actors/turntable.glb',thumb:'./actors/turntable.webp',animation:'auto',scale:1}]},
   person('echo','B','伊可',echo)
 ]
+export const demoGrades=defaults().slots.map(id=>builtins.find(c=>c.id===id).grade)
 export const library = data => [...data.cards,...builtins]
 export function candidates(cards,config,g) {
   return cards.filter(c=>c.grade===g && !config.excluded.includes(c.id) && !badCard(c))

@@ -1,9 +1,10 @@
-import {html} from 'lit'
-import {ic} from './icons.js'
-export const guide=()=>html`
+import {html,nothing} from 'lit'
+import {ic,chip} from './icons.js'
+export const guide=playDemo=>html`
 <div class="guide flexCol">
   <section class="manual-title"><strong>让朋友登上午夜电台</strong>
-    <span>先用内置阵容试玩，或者把第九抽换成自己的角色。</span></section>
+    <span>第八抽「奶蛙」单人登场，第九抽「夜航电台」三人亮相。<br>演示保留你的编排，完成后会更新上次结果。</span>
+    ${playDemo?chip('Play','双金演示',playDemo,'primary small'):nothing}</section>
   <div class="guide-grid">
   <article><h3>${ic('Images')} 1　准备角色</h3>
     <p>打开「素材库」，点「制作新卡」。一张透明全身立绘或一个自带贴图的 3D 模型就能登场。S 级可选单人或三人，三人组合只占一格。</p>

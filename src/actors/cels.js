@@ -1,9 +1,14 @@
-// Coordinates are in pixels on the original drawings. A row is [x, top, bottom].
+// Coordinates are in pixels on the original drawings. A row is [x, top, bottom]
+// or [y, left, right] for a vertical ribbon.
 // Each panel starts with a welded edge at its root. The two long sides and the
 // tip must pass through transparent pixels. Body and panels share a texture.
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShapeUtils, Vector2 } from 'three'
 
 export const patterns={
+  bobo:[
+    {label:'satin',vertical:true,wave:2.21,drop:.24,twist:.21,phase:.74,
+      rows:[[1015,784,859],[1036,780,879],[1076,776,938],[1114,774,978],[1196,768,1012],[1304,765,1013]]}
+  ],
   aya:[
     {label:'ponytail',wave:2.52,drop:.124,twist:.104,phase:1.8,rows:[[689,93,470],[996,93,470]]},
     {label:'coat',wave:1.88,drop:.109,twist:.18,phase:3.1,rows:[[710,761,1170],[780,812,1230],[1010,844,1260]]}
@@ -28,8 +33,9 @@ export const patterns={
     {label:'fringe',wave:3.18,drop:.181,twist:.13,phase:.59,rows:[[480,20,283],[464,26,284],[452,30,284],[429,32,278],[323,44,278]]}
   ]
 }
-function outline(rows) {
-  return [...rows.map(([x,y])=>new Vector2(x,y)),...rows.map(([x,,y])=>new Vector2(x,y)).reverse()]
+function outline(rows,vertical=false) {
+  const point=(x,y)=>vertical?new Vector2(y,x):new Vector2(x,y)
+  return [...rows.map(([x,y])=>point(x,y)),...rows.map(([x,,y])=>point(x,y)).reverse()]
 }
 
 function subdivide(rows) {
@@ -47,12 +53,15 @@ function subdivide(rows) {
 // plane. No frame history is needed when scrubbing, replaying or exporting.
 function panel(quad,spec,unit,width,height){
   const spans=subdivide(spec.rows)
+  const vertical=spec.vertical
+  if(vertical) [width,height]=[height,width]
   const [x0,top,bottom]=spans[0],y0=(top+bottom)*.5
   const position=new Float32BufferAttribute(new Float32Array(spans.length*6),3)
   const uv=[],faces=[]
   for(let i=0;i<spans.length;i++){
     const [x,lo,hi]=spans[i],v=i*2
-    uv.push(x/width,1-lo/height,x/width,1-hi/height)
+    if(vertical)uv.push(lo/height,1-x/width,hi/height,1-x/width)
+    else uv.push(x/width,1-lo/height,x/width,1-hi/height)
     if(i)faces.push(v-2,v-1,v,v-1,v+1,v)
   }
   const geo=new BufferGeometry()
@@ -81,9 +90,11 @@ function panel(quad,spec,unit,width,height){
         y+=step*sin(bend)*cos(yaw)
         z+=step*sin(yaw)
       }
-      const across=(j,delta)=>position.setXYZ(i*2+j,
-        (x-delta*sin(yaw)*sin(twist))*unit,(y+delta*cos(twist))*unit,
-        (z+delta*cos(yaw)*sin(twist))*unit)
+      const across=(j,delta)=>{
+        const along=(x-delta*sin(yaw)*sin(twist))*unit, cross=(y+delta*cos(twist))*unit
+        position.setXYZ(i*2+j,vertical?-cross:along,vertical?-along:cross,
+          (z+delta*cos(yaw)*sin(twist))*unit)
+      }
       across(0,y0-lo);across(1,y0-hi)
     }
     position.needsUpdate=true
@@ -98,7 +109,7 @@ export function cutCels(quad,key) {
   const {width,height}=quad.material.uniforms.art.value.image
   const unit=quad.geometry.parameters.height/height
   const boundary=outline([[0,0,height],[width,0,height]])
-  const holes=pattern.map(p=>outline(p.rows))
+  const holes=pattern.map(p=>outline(p.rows,p.vertical))
   const points=[...boundary,...holes.flat()]
   const geo=new BufferGeometry()
   geo.setAttribute('position',new Float32BufferAttribute(points.flatMap(p=>[(p.x-width/2)*unit,(height/2-p.y)*unit,0]),3))

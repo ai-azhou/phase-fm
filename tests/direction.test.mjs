@@ -6,7 +6,7 @@ import {firstTurn,revealCue,towerCue} from '../src/stage/direction.js'
 import {score} from '../src/core/timing.js'
 
 test('预示按十连实际结果，包括保底生成的卡片',()=>{
-  for(const [card,expected]of [['o0','B'],['echo','B'],['nova','A'],['nix','A'],['crew','S'],['jin','S']]){
+  for(const [card,expected]of [['o0','B'],['echo','B'],['nova','A'],['nix','A'],['crew','S'],['jin','S'],['bobo','S']]){
     for(let i=0;i<10;i++){
       const cfg=defaults()
       cfg.slots=Array(10).fill('o0')

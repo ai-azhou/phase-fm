@@ -1,6 +1,7 @@
 import {html} from 'lit'
 import {chip,round,grade} from './icons.js'
 import {resolveCard} from '../core/storage.js'
+import {demoGrades} from '../core/pool.js'
 import {hold,hit} from '../core/timing.js'
 import {W,H} from '../scene/paint.js'
 
@@ -11,7 +12,7 @@ export class Rehearsal{
     this.max=a.grade==='S'?hold(a):6.5
     this.shots=a.grade==='S'?[[.9,'显形'],[2.63,'登场'],[5.31,a.actors.length===1?'细节':'左侧'],[10.63,a.actors.length===1?'近景':'右侧'],[16.7,'中景'],[21.32,'全景']]:[[.79,'转台'],[1.42,'蓄光'],[2.4,'揭晓'],[4.26,'待机']]
     this.t=0;this.playing=true;this.loading=true;this.disposed=false
-    this.grades=Array.from('BABBBBBBSB')
+    this.grades=[...demoGrades]
     this.grades[8]=card.grade
   }
   async mount() {

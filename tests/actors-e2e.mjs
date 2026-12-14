@@ -15,7 +15,7 @@ const images=path.join(folder,'ui')
 await mkdir(images,{recursive:true})
 if(!process.env.KEEP_SNAPSHOT) await cp('dist',build,{recursive:true,force:true})
 const port=+(process.env.QA_PORT||5294)
-const logPath=path.resolve('tests/actors-e2e'+(process.env.QA_LABEL||'')+'.log')
+const logPath=path.join(folder,'actors-e2e'+(process.env.QA_LABEL||'')+'.log')
 writeFileSync(logPath,'')
 const t0=Date.now()
 function log(...items){
@@ -197,6 +197,11 @@ async function draw() {
     assert(caption.startsWith('第 '+i+' 抽 · '),caption)
     log('Draw',caption)
     actual.push(caption)
+    if(i===8) {
+      assert(caption.includes('S 级 · 奶蛙'))
+      await page.waitForTimeout(700)
+      await shot('live-Bobo')
+    }
     if(i===9) {
       assert(caption.includes(triple))
       await page.waitForTimeout(700)
@@ -212,7 +217,8 @@ async function draw() {
   }
   await page.locator('#tools .btn-export').waitFor()
   const result=await page.locator('#announce').textContent()
-  assert(result.includes('9 S '+triple)&&result.includes('2 A '+layers))
+  assert.equal(actual.map(c=>c.match(/([SAB]) 级/)[1]).join(''),'BABBBBBSSB')
+  assert(result.includes('8 S 奶蛙，9 S '+triple)&&result.includes('2 A '+layers))
   log('Completed',result)
   await shot('results')
   return result
@@ -247,7 +253,7 @@ async function exportVideo(){
   const m=await video.evaluate(v=>[v.videoWidth,v.videoHeight,v.duration,v.error?.message])
   assert.equal(m[0],1536)
   assert.equal(m[1],864)
-  assert(Math.abs(m[2]-72.2)<.08)
+  assert(Math.abs(m[2]-93.6)<.08)
   await shot('export-complete')
   const pending=page.waitForEvent('download')
   await btn(panel,'保存视频').click()
@@ -354,7 +360,7 @@ try{
   await refresh()
   await page.locator('.hit-setup').click()
   const slots=await drawer().locator('.slot').evaluateAll(a=>a.map(v=>v.getAttribute('aria-label')))
-  assert(slots[1].includes(layers)&&slots[8].includes(triple))
+  assert(slots[1].includes(layers)&&slots[7].includes('奶蛙')&&slots[8].includes(triple))
   log('Saved positions after reload',slots)
   await workBtn('返回卡池')
   const result=await draw()

@@ -129,7 +129,9 @@ img.noImage{opacity:0}
 .guide{padding:25px 32px 36px;gap:13px}
 .manual-title{padding:12px 0 15px;display:flex;align-items:center;gap:20px}
 .manual-title strong{font:32px Tune,PH,sans-serif;color:var(--gold);-webkit-text-stroke:.7px}
-.manual-title span{color:#c9cbdc}
+.manual-title span{color:#c9cbdc;line-height:1.6;font-size:14px;flex:1}
+.manual-title strong,.manual-title .primary{flex-shrink:0}
+.manual-title .primary{justify-self:start}
 .guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
 .guide-grid article,.guide details{padding:20px;border-radius:17px;border:1px solid #363c50;background:#1c202f}
 .guide p{font-weight:500;line-height:1.8;font-size:14px;color:#c6cadd;margin-top:10px}

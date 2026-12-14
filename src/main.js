@@ -8,7 +8,7 @@ import {fonts,W,H} from './scene/paint.js'
 import {createCover,zones,labels} from './scene/cover.js'
 import {DJ} from './core/music.js'
 import {Player} from './core/player.js'
-import {draw,library,checkPool} from './core/pool.js'
+import {draw,library,checkPool,currentProfile,defaults,builtins} from './core/pool.js'
 import {persist,restore,cleanup} from './core/storage.js'
 const $=query=>document.querySelector(query)
 const radio=$('#radio'),screen=$('#screen'),advance=$('#advance')
@@ -37,7 +37,7 @@ class App{
   }
   async init(){
     const [{data,memory}]=await Promise.all([restore(),fonts()])
-    this.data=data;this.temporary=memory
+    this.data=currentProfile(data);this.temporary=memory
     this.dj=new DJ(e=>this.notice(e?.message||'当前浏览器无法播放声音',true))
     this.dj.mute(data.muted)
     const cover=await createCover()
@@ -142,6 +142,7 @@ class App{
     }
     if(key==='last'&&this.data.last){p.open(this.data.last,true);return}
     if(key==='replay'&&p.raw){p.open(p.raw);return}
+    if(key==='demo'){p.open(draw(defaults(),builtins));return}
     if(key==='start'){
       const cards=library(this.data),cfg=this.data.config
       const report=checkPool(cfg,cards)

@@ -2,13 +2,18 @@
 // build. A synthetic old-format collection stands in for the owner document.
 import fs from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import {chromium} from 'playwright'
 import {builtins,draw,profile,actorVersion} from '../src/core/pool.js'
 const base='http://127.0.0.1:5962/'
-const dir='release/viewer/'
-const shots='tests/shots/validate-viewer'
+const dir=process.env.VIEWER_DIR||'release/viewer/'
+const shots='tests/shots/'+(process.env.NAME||'validate-viewer')
 const files=await fs.readdir(dir)
+// An unversioned profile from the former single-S demo must keep its
+// original draw while the stock arrangement gains the new solo card.
 const fixture=profile()
+delete fixture.presetVersion
+fixture.config.slots[7]='o5'
 const original=draw(fixture.config,builtins,()=>.71)
 const oldCrew=original.cards[8]
 oldCrew.actors=oldCrew.actors.map(a=>{
@@ -50,7 +55,7 @@ try{
       return route.abort()
     }
     loaded.add(file)
-    return route.fulfill({...opts,path:dir+file,contentType:file.endsWith('.js')?'application/javascript':'text/html'})
+    return route.fulfill({...opts,path:path.join(dir,file),contentType:file.endsWith('.js')?'application/javascript':'text/html'})
   })
   await p.goto(base)
   const f=p.frameLocator('iframe'),$=sel=>f.locator(sel).first()
@@ -59,6 +64,7 @@ try{
   const open=async()=>{
     await $('.hit-last').waitFor()
     await $('.hit-setup').click()
+    assert.equal(await $('.slots .slot:nth-child(8)').getAttribute('aria-label'),'第 8 抽 奶蛙')
     await press('改编')
     await $('.file-info.paired').waitFor()
   }
@@ -80,6 +86,9 @@ try{
   const updated=JSON.parse(rows.get('phaseFM/current').state)
   assert.ok(writes.includes('phaseFM/current'))
   assert.deepEqual(updated.last,JSON.parse(JSON.stringify(original)))
+  assert.equal(updated.last.cards[7].id,'o5')
+  assert.equal(updated.config.slots[7],'bobo')
+  assert.equal(updated.presetVersion,profile().presetVersion)
   assert.deepEqual(updated.cards.find(c=>c.id==='existing'),fixture.cards[0])
   const chosen=updated.cards.find(c=>c.name==='测试副本')
   assert.equal(updated.config.slots[8],chosen.id)
@@ -91,5 +100,5 @@ try{
   await snap('03-edit')
   assert.deepEqual([...loaded].sort(),files.sort())
   assert.deepEqual(errs,[])
-  console.log('PASS',loaded.size,'files, legacy model snapshot, local draft switch, retained history, frame preview')
+  console.log('PASS',loaded.size,'files, double-S upgrade, legacy model snapshot, local draft switch, retained history, frame preview')
 }finally{if(errs.length)console.error(errs.slice(0,3));await browser.close()}

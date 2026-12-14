@@ -71,7 +71,7 @@ export async function goThrough(h,opts={}){
    assert.ok(v.includes('第 '+(i+1)+' 抽'),v)
    if(opts.holds?.[i]){await wait(opts.holds[i]);assert.equal(await $('#announce').textContent(),v);console.log('held',i,opts.holds[i])}
    result.push(v)
-   if(opts.shots&&[0,1,8,9].includes(i))await snap('07-card'+(i+1),420)
+   if(opts.shots&&[0,1,7,8,9].includes(i))await snap('07-card'+(i+1),420)
    if(opts.action)await opts.action(h,i)
    if(i%2||h.mobile)await click('#advance')
    else await page.keyboard.press('Space')

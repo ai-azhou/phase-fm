@@ -14,7 +14,7 @@ npm run dev -- --strictPort
 
 ```sh
 npm run test:shots
-npm run proof -- spin S
+npm run proof -- spin S bobo double
 node tests/flow-cover.mjs
 MOBILE=1 node tests/flow-cover.mjs
 node tests/cels-proof.mjs
@@ -36,16 +36,18 @@ MOBILE=1 node tests/flow-layout.mjs
 node tests/flow-performers.mjs
 MOBILE=1 WEBKIT=1 node tests/flow-performers.mjs
 node tests/flow-examples.mjs
+node tests/flow-demo.mjs
+MOBILE=1 WEBKIT=1 node tests/flow-demo.mjs
 REPEAT=1 node tests/flow-pool.mjs
 NAME=motion-desktop node tests/flow-timing.mjs
 MOBILE=1 NAME=motion-touch node tests/flow-timing.mjs
 ```
 
-`flow-examples` 通过普通上传控件读取仓库的 24 个样例。设置 `QA_ARTWORK` 可换成另一个具有相同目录结构的完整素材示例包。需要测静态站时，执行 `npm run build` 和 `npm run preview`，改用 `TARGET=http://127.0.0.1:5288/`。
+`flow-demo` 先把第八和第九抽各换成一张 B，再从「使用说明」运行双金演示，重载后核对最近一轮和个人编排。`flow-examples` 通过普通上传控件读取仓库的 26 个样例。设置 `QA_ARTWORK` 可换成另一个具有相同目录结构的完整素材示例包。需要测静态站时，执行 `npm run build` 和 `npm run preview`，改用 `TARGET=http://127.0.0.1:5288/`。
 
 ## 真实 MP4
 
-导出可能耗时数分钟。三份文件约 550 MiB，运行时还需要临时空间。以下命令沿用上面的 `TARGET`。测试脚本会等待保存完成，再重新打开工作台检查最近一轮。
+导出可能耗时数分钟。三份文件约 700 MiB，运行时还需要临时空间。以下命令沿用上面的 `TARGET`。测试脚本会等待保存完成，再重新打开工作台检查最近一轮。
 
 ```sh
 NAME=deliver-high VIDEO=desktop node tests/flow-play.mjs
@@ -61,7 +63,7 @@ python3 -B tests/media/verify-tiles.py high mobile mix
 python3 -B tests/media/measure-sweep.py high mobile
 ```
 
-检查结果在 `tests/shots/QA-delivery/`。默认编排高清 4332 帧、标准 2166 帧，均为 72.2 秒。改编样片含连续两张 S，高清 5616 帧、93.6 秒。过塔脚本追踪默认编排的金色屏幕，判断方向与穿越时间。自定义颜色或屏幕布局后需重新选择特征。全片验证记录视频时间戳、黑场、音效及语音入点。设备模拟不覆盖实体手机温度、内存和相册权限。
+检查结果在 `tests/shots/QA-delivery/`。默认双金编排的高清版为 5616 帧、标准版为 2808 帧，均为 93.6 秒。改编样片也含连续两张 S。过塔脚本追踪默认编排的金色屏幕，判断方向与穿越时间。自定义颜色或屏幕布局后需重新选择特征。全片验证记录视频时间戳、黑场、音效及语音入点。设备模拟不覆盖实体手机温度、内存和相册权限。
 
 ## 可选的私有预览包
 

@@ -5,11 +5,14 @@
 | 项目 | 仓库路径 | 试演时观察 |
 | --- | --- | --- |
 | 透明全身立绘 | `examples/透明立绘/aya.png` 等 | 双眼定位，检查鞋底和头顶 |
+| 奶蛙 | `examples/透明立绘/bobo.png`、`bobo-face.png` | 全身眼心 (502, 139)，脸部大小约 16%。近景眼心 (762, 243)，脸部大小约 50% |
 | 高清近景 | 同目录的 `aya-face.png`、`jin-face.png`、`rix-face.png` | 和全身图分别校正，检查切镜后的视线 |
 | 精细立绘 | [M7 分层](M7%20分层/) | 全身、发梢、衣摆、眨眼和特写 |
 | 静态网格、标准骨骼 | `tests/actors-models/nix-static.glb`、`nix-rig.glb` | 原姿势、预设律动 |
 | 自带动作 | `public/actors/aya.glb`、`rix.glb`、`nix.glb` | 选择 FM Idle 或 NIX 的三种片段 |
 | B 级物件 | `public/actors/turntable.glb` 和 [随身设备](随身设备/) | 切换到 B 级物件，检查转轴和背面贴图 |
+
+想保留奶蛙的眨眼、耳机灯和飘带动作，可直接复制改编内置的「奶蛙」。重新上传 PNG 后按普通透明图处理。
 
 ## 用 M7 验证独立图层
 

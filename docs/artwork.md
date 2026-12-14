@@ -17,6 +17,7 @@
 
 | 素材 | 全身图层 | 近景 | 备选 3D |
 | --- | --- | --- | --- |
+| S 奶蛙 `bobo` | 腰侧蓝色飘带、眨眼、耳机电平与反光 | 独立眼睑、耳罩灯和金属高光 | — |
 | S 绫 `aya` | 马尾、衣角、飘带、发丝、眨眼 | 发丝、眼睑、饰品闪光 | 有 |
 | S 莉希 `rix` | 左发束、飘带、发丝、眨眼 | 发束、发丝、眼睑、饰品闪光 | 有 |
 | S 烬 `jin` | 后衣摆、刘海、飘带、发丝、眨眼 | 刘海、发丝、眼睑、饰品闪光 | — |
@@ -52,8 +53,9 @@ const luna = {
 
 | 文件 | 可以调整的内容 |
 | --- | --- |
-| [cels.js](../src/actors/cels.js) | `patterns[id]` 为全身，`patterns[id + '-face']` 为近景。每行 `[x, top, bottom]` 以原图像素描述一个纵向截面，第一行为固定根部，之后 x 必须单调。两侧和最末端均应穿过透明区，各裁片不得交叠。将主体精确开孔后，裁片与主体使用同一张贴图。 |
+| [cels.js](../src/actors/cels.js) | `patterns[id]` 为全身，`patterns[id + '-face']` 为近景。每行 `[x, top, bottom]` 以原图像素描述一个纵向截面，第一行为固定根部，之后 x 必须单调。奶蛙的飘带用 `vertical: true`，每行改为 `[y, left, right]`，y 单调。两侧和最末端均应穿过透明区，各裁片不得交叠。将主体精确开孔后，裁片与主体使用同一张贴图。 |
 | [wind.js](../src/actors/wind.js) 和 [filaments.js](../src/actors/filaments.js) | 前者定义全身，后者定义近景。发丝 `strands` 是三次贝塞尔的四对像素坐标，最后两项为宽度系数和 `ink` 色号。闪光 `flares` 是 `[x, y, 半径]`，半径不超过 32 的闪光跟随眼睛开合。飘带 `straps` 使用底色、高光色、宽度和四对曲线坐标。 |
+| [bobo.js](../src/actors/bobo.js) | 奶蛙的两套原图分别用 `eL`、`eR` 标眼心，`cupL`、`cupR` 标耳罩中心。`eyeRad` 和 `scale` 是对应的像素半径。眨眼用眉弓和面颊取色，两只耳罩有独立的电平变化。更换画稿后同步校正两套位置和半径。 |
 | [eyelids.js](../src/actors/eyelids.js) | 12 帧眼睑。每组 `full`、`detail` 定义图宽、图高及眼部矩形 x、y、宽、高。`open`、`closed`、`cover` 从外眼角画向内眼角。`beats` 按秒安排眨眼时刻。 |
 | [image.js](../src/actors/image.js) | 载入、图层合成、着色、相机定位及更新入口。内置裁片仅对 `cel === id` 的 1024 × 1536 全身素材启用，上传主图或另配头发、衣摆时使用自制图层。内置近景裁片还依赖匹配的近景眼睑配置。 |
 
@@ -79,4 +81,4 @@ MOBILE=1 TARGET=http://127.0.0.1:5280/ node tests/flow-performers.mjs
 PORT=5280 node tests/p2-proof.mjs
 ```
 
-`tests/shots/cels/` 会生成六名内置人物、三张高清特写与 `report.json`。检查发根固定、裁片边缘透明度、贴图覆盖面积、同一时刻回放一致，且隔离载入这些人物时没有 GLB 请求。新增人物请在 [cels-proof.mjs](../tests/cels-proof.mjs) 登记 ID 并按对应图层写断言。最后一项单独检查绫和莉希的备选模型。
+`tests/shots/cels/` 会生成七名内置人物、四张高清特写与 `report.json`。检查发根固定、裁片边缘透明度、贴图覆盖面积、同一时刻回放一致，且隔离载入这些人物时没有 GLB 请求。新增人物请在 [cels-proof.mjs](../tests/cels-proof.mjs) 登记 ID 并按对应图层写断言。最后一项单独检查绫和莉希的备选模型。

@@ -3,6 +3,7 @@ import {PI, uniform, ease, bell, mix, srgb, gradeNum, tints, metal, glows} from 
 import {broadcastAtlas, screens} from './prints.js'
 import {assembleTower, towerZ} from './tower.js'
 import {placeActors} from './blocking.js'
+import {demoGrades as defaultGrades} from '../core/pool.js'
 import {EXIT,hit,SHOTS} from '../core/timing.js'
 import {firstTurn,revealCue,towerCue} from './direction.js'
 import {rotationAt} from './rotation.js'
@@ -13,7 +14,6 @@ import {surround, footprint, studio, motes, makeLens, lightShaft} from './lens.j
 
 const towerOrbit=3.13-towerZ*.5
 const backlight=srgb(0xb8c9ff)
-const defaultGrades=Array.from('BABBBBBBSB')
 function rankScreens(grades) {
   const values=defaultGrades.map((_,i)=>gradeNum(grades?.[i]))
   const peak=Math.max(...values)

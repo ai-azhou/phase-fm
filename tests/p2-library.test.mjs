@@ -12,7 +12,7 @@ const editor=(source,data=profile())=>new CardMaker({data,cards:library(data),re
 test('两种造型共用演员和卡片，不增加候选数，保留原编排和排除名单',()=>{
   const cfg=defaults()
   const group=g=>candidates(builtins,cfg,g).map(c=>c.id)
-  assert.deepEqual(group('S'),['crew','aya','rix','jin'])
+  assert.deepEqual(group('S'),['crew','bobo','aya','rix','jin'])
   assert.deepEqual(group('A'),['nova','nix'])
   assert.deepEqual(group('B'),['o0','o1','o2','o3','o4','o5','vinyl','echo'])
   const cast=draw(cfg,builtins).cards[8].actors
@@ -33,9 +33,11 @@ test('两种造型共用演员和卡片，不增加候选数，保留原编排�
     assert.deepEqual(model.animations,a.id==='nix'?['Idle · 待机','Pulse · 律动','Cue · 监听']:['FM Idle'])
     assert.equal(model.rigged,true)
   }
-  cfg.excluded=['crew','rix','jin']
+  cfg.excluded=['crew','rix','jin','bobo']
   cfg.mode='random';cfg.rates={S:100,A:0,B:0}
   assert.ok(draw(cfg,builtins).cards.every(c=>c.id==='aya'))
+  cfg.excluded=['crew','aya','rix','jin']
+  assert.ok(draw(cfg,builtins).cards.every(c=>c.id==='bobo'))
 })
 
 test('三人改编只切当前成员，两位的立绘取景和动画参数独立，右侧烬不变',()=>{
@@ -113,7 +115,7 @@ test('旧立绘卡仍能编辑，反复切换和保存后保留原用户图层�
 
 test('名字或文件名相同的私有上传、其他角色和 B 级物件不显示内置开关',async()=>{
   const local={id:'aya',name:'绫',src:new Blob(['mine']),kind:'image',scale:.9}
-  for(const actor of [local,solo('jin'),solo('nova'),solo('echo'),solo('vinyl'),
+  for(const actor of [local,solo('jin'),solo('bobo'),solo('nova'),solo('echo'),solo('vinyl'),
     {...solo('aya'),id:'mine'}, {...solo('aya'),src:'blob:my-page/aya.glb'},
     {...solo('aya'),src:'./actors/rix.glb'}, {...solo('rix'),fileHash:'my-upload'}]){
     assert.equal(hasVersions(actor),false)

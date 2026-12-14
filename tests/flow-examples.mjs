@@ -44,7 +44,7 @@ try{
  await btn('单人')
  const data=[
   ['aya',[.412,.108,9],[.49,.304,22]],['jin',[.56,.069,10],[.5,.164,17]],['rix',[.508,.094,10],[.559,.218,21]],
-  ['nova',[.463,.096,9]],['echo',[.48,.074,8]]
+  ['bobo',[.49,.09,16],[.496,.236,50]],['nova',[.463,.096,9]],['echo',[.48,.074,8]]
  ]
  for(const [name,f,p] of data){
    await upload('透明立绘/'+name+'.png')
@@ -84,7 +84,7 @@ try{
    await screen(name,['揭晓','待机'])
  }
  assert.equal(bad.length,0)
- assert.equal(loaded.size,24)
+ assert.equal(loaded.size,26)
  assert.equal([...loaded].filter(p=>p.endsWith('.glb')).length,9)
  console.log(`PASS archived ${loaded.size} samples`)
 }catch(e){
