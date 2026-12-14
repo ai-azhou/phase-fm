@@ -249,7 +249,11 @@ export function makeLens(renderer,uniforms,w,h,mobile) {
           base=max(vec3(0.),base+detail*(.27*ink));
         }
         float level=uGrade>1.5?1.:uGrade>.5?.72:.49;
-        vec3 col=base+glow*(.81+level*.95*uBurst)+farLight*(.019+.32*uHaze);
+        // A dark lash or pupil bordered by sclera picks up too much of the
+        // wide glow. Protect the dark pigment only on the two stage models.
+        float darkInk=ink*(1.-smoothstep(.003,.053,max(max(base.r,base.g),base.b)));
+        vec3 scatter=glow*(.81+level*.95*uBurst)+farLight*(.019+.32*uHaze);
+        vec3 col=base+scatter*(1.-.85*darkInk);
         // Wide lens scatter follows the emissive scenery, separate from the
         // instantaneous impact. Protect ink and faces from the second pulse.
         if(uHalo>0.) {

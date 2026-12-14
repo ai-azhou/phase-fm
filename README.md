@@ -58,14 +58,14 @@ npm run dev
 
 打开「十连编排」→ 第九抽「夜航电台」→「改编」，分别选择中央的绫、左侧的莉希，切到「3D 模型」后点「试演」。若想看单人特写，可在素材库找到对应的单人 S 卡，复制改编后切换版本。
 
-三栏依次是立绘、上一版模型和当前模型，均取自单人 S 演出的第 11.15 秒。画面按瞳距等比取景，保留各自的头部角度和镜头透视。看绫时可以留意银紫发束的反光和眼尾的笔触。莉希的头仰得更高，鬓发沿脸颊垂下，转头时可以看到下颌投在颈部的阴影。
+三栏依次是立绘、上一版模型和当前模型，均取自单人 S 演出的第 11.15 秒。画面按瞳距等比取景，保留各自的头部角度和镜头透视。莉希收回下巴，保留向画面右侧歪头的姿势。她的两只眼睛分别调整了内眼角和下眼睑的弧度。绫的上眼睑压低了一点，眼尾向两侧平挑。
 
 两份 GLB 都内嵌贴图和八秒循环动作。用外部查看器时，播放 `FM Idle` 可以看到舞台头姿、眨眼、视线和微笑。静止的绑定姿势会朝正前方，灯光也与网页不同。
 
 ![绫的立绘和两版模型同帧对照](docs/gallery/aya-compare.jpg)
 ![莉希的立绘和两版模型同帧对照](docs/gallery/rix-compare.jpg)
 
-[绫 GLB](public/actors/aya.glb) · [莉希 GLB](public/actors/rix.glb) · [闭眼细节](docs/gallery/blink-compare.jpg) · [材质与表情调试](docs/artwork.md#模型面部与舞台打光)
+[绫 GLB](public/actors/aya.glb) · [莉希 GLB](public/actors/rix.glb) · [双眼水平对齐对照](docs/gallery/eyes-compare.jpg) · [闭眼细节](docs/gallery/blink-compare.jpg) · [材质与表情调试](docs/artwork.md#模型面部与舞台打光)
 
 ## 改造这个项目
 

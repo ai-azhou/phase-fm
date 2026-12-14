@@ -122,6 +122,15 @@ const hair = /* glsl */`
 const expression = /* glsl */`
   float mane=0.,flesh=1.,hardware=0.;
 `
+// Hold the dark lash line and pupil against the coloured stage fill.
+// The local bound includes the closed lids and excludes brows and lips.
+const eyeInk = /* glsl */`
+  float orbit=(1.-smoothstep(5.4,8.3,abs(y)))*smoothstep(5.,9.,d)
+             *(1.-smoothstep(36.,40.,d))*smoothstep(-25.,-14.,faceMM.z);
+  float valueEye=max(max(pigment.r,pigment.g),pigment.b);
+  float graphite=1.-smoothstep(.018,.14,valueEye);
+  outgoingLight=mix(outgoingLight,pigment*fmLight*.68,orbit*graphite*.91);
+`
 const finish = /* glsl */`
   outgoingLight = phaseScan(outgoingLight,silhouette,-vViewPosition.xy);
   #include <opaque_fragment>
@@ -136,5 +145,5 @@ export function performerShader(shader,light,isBody,character){
   )
   const face=expression+(character==='rix'?'float rix=1.;':'float rix=0.;')
   shader.fragmentShader=bind+controls+portraitTools+(isBody?setup:'')+shader.fragmentShader.replace(
-    '#include <opaque_fragment>', (isBody?fabric:face)+ink+(isBody?hair:'')+complexion+finish)
+    '#include <opaque_fragment>', (isBody?fabric:face)+ink+(isBody?hair:'')+complexion+(isBody?'':eyeInk)+finish)
 }

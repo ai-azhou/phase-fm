@@ -6,7 +6,10 @@ import {Box3,Euler,MathUtils,Matrix4,Quaternion,QuaternionKeyframeTrack,Vector3,
 
 // World targets from rig/animate.py, in degrees. Individual parent joints
 // counter-rotate during the idle loop, so Head's local rotation is insufficient.
-const poses={aya:[-.6,-16.25,19.3],rix:[-21.85,22,-25.05]}
+const poses={aya:[-.6,-16.25,19.3],rix:[-9.1,17.2,-26.46]}
+// Width and height relative to the eye joint spacing, in camera order
+// in the frontal bind pose. The far eye has its own contour.
+const cornealSizes={aya:[[.506,.161],[.526,.159]],rix:[[.558,.194],[.492,.178]]}
 const io=new NodeIO().setLogger(new Logger(Verbosity.ERROR))
 const duration=8
 const frames=duration*30
@@ -46,7 +49,7 @@ for(const [id,target] of Object.entries(poses)){
     for(const [i,axis] of ['x','y','z'].entries()){
       const values=angles.map(e=>MathUtils.radToDeg(e[axis]))
       const mean=values.reduce((a,b)=>a+b,0)/frames
-      assert.ok(Math.abs(mean-target[i])<=3,`Head ${axis} averaged ${mean.toFixed(2)}°`)
+      assert.ok(Math.abs(mean-target[i])<=.25,`Head ${axis} averaged ${mean.toFixed(2)}°`)
       assert.ok(Math.max(...values)-Math.min(...values)>.5,'Frozen head axis '+axis)
     }
   })
@@ -118,9 +121,11 @@ for(const [id,target] of Object.entries(poses)){
     }
     // Use the underlying corneal surfaces, including the sliver under the
     // lids. These bounds are in units of the distance between the eye joints.
-    for(const side of corneas){
+    for(const [i,side] of corneas.entries()){
       const {x,y}=side.getSize(new Vector3()).divideScalar(distance)
-      assert.ok(x>.50&&x<.57&&x/y>2.6&&x/y<3.5,'Check corneal width and height')
+      const [w,h]=cornealSizes[id][i]
+      assert.ok(Math.abs(x-w)<.009&&Math.abs(y-h)<.006,
+        `Eye ${i} corneal dimensions ${x.toFixed(3)} × ${y.toFixed(3)}`)
     }
     const width=lips.getSize(new Vector3()).x/distance
     const drop=(middle.y-lips.getCenter(new Vector3()).y)/distance
