@@ -13,7 +13,7 @@
     "check": "node tests/flow-play.mjs",
     "site": "npm run build && node tools/site.mjs"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@gltf-transform/core": "^4.5.1",
@@ -28,6 +28,8 @@
     "vite": "^7.2.7"
   },
   "private": true,
+  "repository": {"type": "git", "url": "git+https://github.com/ai-azhou/phase-fm.git"},
+  "engines": {"node": ">=22.12.0"},
   "devDependencies": {
     "esbuild": "0.25.12"
   }

@@ -1,14 +1,31 @@
 # 午夜调频 · PHASE FM
 
-一台可以换主角的十连抽卡机。用透明立绘、分层素材或 3D 模型制作角色卡，逐张揭晓，最后将这一轮导出为带声音的 16∶9 MP4。开场有短时强光和快速切镜。
+用自己的角色拍一段十连抽卡短片。把透明立绘或 3D 模型放上电台舞台，按自己的节奏揭晓十张卡，再将整轮演出导出为带声音的 16∶9 MP4。
+
+**[快速开始](#在本机运行) · [换角色](#先看一轮再换一个人) · [分镜表](docs/direction.md) · [交给 Agent 改造](AGENTS.md) · [素材许可](ASSETS.md)**
+
+*A local-first gacha studio for custom 2D artwork and animated 3D characters. Arrange a ten-pull or roll with configurable odds, then export a 60 fps video with audio.*
 
 ![入口画面，午夜电台与黑胶唱机](docs/cover.jpg)
+
+| 黑胶预告 | 第八抽 · 奶蛙 |
+| :---: | :---: |
+| ![电视里的金色唱机预告](docs/gallery/vinyl.jpg) | ![奶蛙独立登场](docs/gallery/milky.jpg) |
+| **第九抽 · 夜航电台** | **双金结算** |
+| ![三人组合登场](docs/gallery/crew.jpg) | ![十张卡依次亮起](docs/gallery/result.jpg) |
+
+- **演出**　S 级有单人和三人镜头。A 级为单人，B 级可放人物或物件。开场含短时强光和快速切镜。
+- **卡池**　自由编排可固定部分抽位。随机抽取支持自定 S、A、B 概率、保底和候选名单。
+- **素材**　七名内置角色默认使用立绘。支持透明 PNG / WebP、独立眨眼和衣摆、GLB / VRM、骨骼动画与自选语音。[奶蛙全身图](examples/透明立绘/bobo.png) 和 [高清近景](examples/透明立绘/bobo-face.png) 可直接用作取景参考。
+- **本地运行**　Three.js 和 WebGL 2 负责实时舞台。编排、上传文件及最近一轮保存在当前浏览器，导出时逐帧重演。
 
 ## 在本机运行
 
 仓库包含可直接播放的三套开场、人物、模型、字体与音频。使用 Node.js 22.12 以上版本和 npm。本次构建使用 Node.js 24。首次安装需要访问 npm 或已有依赖缓存。演出使用 WebGL 2。
 
 ```sh
+git clone https://github.com/ai-azhou/phase-fm.git
+cd phase-fm
 npm ci
 npm test
 npm run dev
@@ -51,4 +68,6 @@ npm run dev
 | 修改音乐与音效 | [编曲与重建说明](tools/score/README.md) |
 | 运行浏览器检查、核验导出 | [测试说明](docs/testing.md) |
 
-默认工程无账号或第三方推理服务依赖。重绘封面、制作模型和替换配乐时请使用有权使用的素材。依赖、字体和解码器说明在 `public/` 各目录的 NOTICE 与许可文件中。
+## 许可
+
+自有程序代码使用 [MIT License](LICENSE)。立绘、模型、视频、音频、字体和第三方组件各有适用条款，详见 [素材来源与使用范围](ASSETS.md)。分享改编视频前请确认有权使用其中的肖像、声音和其他素材。
