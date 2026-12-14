@@ -18,29 +18,36 @@ const fabric = /* glsl */`
   float flesh=fmFabric.g;
   float hardware=fmFabric.b;
   float rix=fmFabric.a;
-  vec3 basePoint=fmBind - mix(vec3(.010,.925,.045),vec3(.001,.934,-.013),rix);
-  // Follow the diverging fringe, with the parting just above the temple.
-  float sweep=mix(-.84,.42,smoothstep(-.015,.018,basePoint.x-.007));
-  float swept=basePoint.x+(basePoint.y+.006)*sweep
-      +sin(basePoint.y*60.+basePoint.z*18.)*.0016+.086*basePoint.z;
-  float stream=mix(basePoint.x+sin(27.*basePoint.y+50.*basePoint.z)*.008,swept,
-      smoothstep(-.022,.021,basePoint.z));
-  float locks=basePoint.x*(1.+smoothstep(-.02,.055,basePoint.y)*1.59)
-      +basePoint.z*.11+basePoint.y*.024;
-  float tail=smoothstep(.045,.076,abs(basePoint.x))*(1.-smoothstep(-.083,-.05,basePoint.z));
-  locks=mix(locks,basePoint.y+.6*basePoint.z+.31*abs(basePoint.x),tail);
-  float flow=mix(stream,locks,rix);
-  flow+=.00052*sin(135.*flow+18.*basePoint.y+4.*sin(basePoint.z*29.));
-  float stroke=flow*2330.+4.1*sin(138.*flow+38.*basePoint.y)+9.*basePoint.z;
-  float fine=stroke*2.074 + sin(8.33*stroke*.1)+.38*cos(basePoint.y*142.);
+  // Comb the strands in bind coordinates. The central forelock follows a
+  // different arc from the temple sweep. Straight bangs fan from the crown.
+  vec3 strandPoint=fmBind*1000.-mix(vec3(10.55,886.,88.),vec3(1.1,903.75,43.),rix);
+  float strandX=strandPoint.x, strandY=strandPoint.y, strandZ=strandPoint.z;
+  float crown=smoothstep(9.,69.,strandY);
+  float loose=smoothstep(-60.,-4.,strandZ+.84*max(0.,strandY-22.))*smoothstep(-41.,-1.,strandY);
+  float fringe=smoothstep(-11.,8.,strandZ)*smoothstep(-18.,11.,strandY)
+      *(1.-smoothstep(33.,56.,abs(strandX)))*mane;
+  // Reject interpolated hair weights on the forehead and glove seams.
+  float skinLeak=smoothstep(.12,.36,diffuseColor.r-diffuseColor.b)*smoothstep(.12,.27,diffuseColor.g);
+  fringe*=1.-skinLeak;
+  float bang=(strandX-2.8)*(.86+.64*crown+.78*crown*crown)
+      +1.2*sin(strandY*.082+strandX*.053)+.11*strandZ;
+  float part=1.-smoothstep(-22.,-14.,strandX-.23*(strandY-20.));
+  float waveCentre=strandX-.0095*(strandY-34.)*(strandY-34.)+.072*strandZ;
+  float waveSide=strandX+.0044*(strandY-56.)*(strandY-56.)-.40*strandY+.11*strandZ;
+  float waveSweep=strandX+.93*strandY+.02*strandZ+1.2*sin(.12*strandY);
+  float waveFront=mix(waveCentre,waveSide+7.,part);
+  waveFront=mix(waveFront,waveSweep-34.,smoothstep(1.,14.,strandX));
+  float tail=smoothstep(44.,74.,abs(strandX))*(1.-smoothstep(-82.,-55.,strandZ));
+  float stream=mix(strandX+sin(.056*strandY+.021*strandZ)*8.,mix(waveFront,bang,rix),loose);
+  stream=mix(stream,strandY+.60*strandZ+.31*abs(strandX),tail*rix);
+  float flow=stream+.21*sin(.25*stream+.08*strandY)+.55*sin(.10*stream+.045*strandY);
+  float stroke=flow*3.22+.78*sin(1.03*stream+.023*strandY);
+  float lock=flow*.61+.47*sin(flow*.39+strandZ*.015);
+  float fine=stroke*2.127+.95*sin(.78*flow+.036*strandY);
   float k=antialiasedInk(stroke), kk=antialiasedInk(fine);
-  float fibre=(.051*sin(stroke)+.038*sin(stroke*1.618+.63))*k
-             +.043*(sin(fine)+.38*cos(1.38*fine))*kk;
-  float strandGleam=smoothstep(.80,.994,sin(stroke*1.21-.23))*k;
-  float highlight=dot(normal,normalize(vec3(-.34,.49,.81)));
-  float band=smoothstep(.64,.895,highlight+.054*sin(flow*231.7)-.045*normal.y);
-  float crescent=exp(-abs(basePoint.y-.021*sin(flow*57.7+1.38)+.005)*177.);
-  vec3 spark=mix(vec3(.57,.63,1.),vec3(1.,.37,.51),rix);
+  float fibre=k*(.062*sin(stroke)+.036*sin(1.42*stroke+.63))
+           +kk*.077*sin(fine)+.132*sin(lock)*antialiasedInk(lock);
+  vec3 spark=mix(vec3(.84,.82,1.),vec3(1.,.38,.51),rix);
 `
 const ink = /* glsl */`
   float facing = clamp(dot(normalize(vViewPosition),normal),0.,1.);
@@ -68,30 +75,39 @@ const hair = /* glsl */`
         *smoothstep(.061,.23,pigment.r-pigment.b);
   float cotton=(1.-max(max(hardware,flesh),mane))*(1.-warmSkin);
   float textile=(sin(weft)*antialiasedInk(weft)+.56*sin(yarn)*antialiasedInk(yarn))*.035;
-  outgoingLight*=1.+mane*fibre+cotton*textile;
-  vec3 streak=spark*(.012*strandGleam+.041*band*strandGleam+.058*band*crescent);
-  float strandOcclusion=(.46-.26*sin(stroke*.33)-.20*cos(stroke*.71))*k;
-  float darkHair=1.-smoothstep(.025,.24,key);
-  outgoingLight*=1.-mane*(.135+.19*darkHair+.097*strandOcclusion);
-  outgoingLight+=streak*mane*fmLight;
-  // Directed glints on the curved fringe. Follow the lock normals and
-  // break the band into fine strokes, with derivatives for the wide shots.
-  vec3 q=basePoint*1000.;
-  float fringe=smoothstep(-37.,-12.,q.y)*smoothstep(-11.,7.,q.z)*
-      (1.-smoothstep(34.,57.,abs(q.x)))*mane;
-  float phase=(q.x+.008*q.x*q.y-.0019*q.y*q.y)*2.8+.65*sin(.61*q.y+.176*q.x);
-  float teeth=antialiasedInk(phase);
-  float groove=.59+.41*sin(phase+.32*sin(phase*1.732));
-  float taper=dot(normal,normalize(vec3(-.19,.39,.9)))+.03*sin(phase*.28);
-  float height=q.y-mix(1.4,6.4,rix)+q.x*q.x*.0065-.065*q.x+.37*sin(.52*q.x);
-  float groups=sin(.55*q.x+.34*sin(1.8*q.x));
-  float shard=sin(phase*.62+.58*groups);
-  float stripe=fmLine(height+.59*groups+.26*shard,.52+.21*shard);
-  stripe+=.28*exp(-height*height*.14);
-  float hairs=teeth*groove;
-  float lustre=(.16+.84*hairs)*stripe*smoothstep(.60,.9,taper)*(.59+.41*groups);
-  outgoingLight*=1.-fringe*.21*hairs;
-  outgoingLight+=fringe*mix(vec3(.58,.64,.94),vec3(1.,.44,.54),rix)*lustre*fmLight*.65;
+  outgoingLight*=1.+cotton*textile;
+  // Keep the inked parting and the sliver of light on its lip registered
+  // to the lock, even when the specular lobe shifts on a turn.
+  float parting=antialiasedInk(lock)*smoothstep(.61,.995,cos(lock));
+  float glint=antialiasedInk(lock)*smoothstep(.74,.99,cos(lock-.82));
+  float thin=k*smoothstep(.84,.99,sin(stroke+.11));
+  float litSide=dot(normal,normalize(vec3(-.27,.49,.87)));
+  float broad=smoothstep(.10,.88,litSide);
+  float broken=sin(.55*flow+.36*sin(1.3*flow));
+  float cut=smoothstep(.19,.55,.34+broken*.18+.42*sin(stroke)*k+.26*cos(fine)*kk);
+  float layer=mix(1.,.27,parting)*(.64+.36*broad);
+  float height=strandY-mix(32.8,36.,rix)+.007*strandX*strandX-.019*strandX
+      +mix(1.9,.59,rix)*broken+.22*sin(stroke*.95)*k+2.4*(litSide-.74);
+  float slash=fmLine(height,1.2+.55*broken+.46*cos(fine)*kk);
+  float bloom=exp(-.048*height*height);
+  float root=1.-smoothstep(.08,.6,abs((strandY-59.)*.048)+.032*abs(strandX));
+  // The lower section of each blunt-cut bang is in contact shadow.
+  float edge=(1.-smoothstep(9.,22.,strandY))*.6+root;
+  float lightRim=smoothstep(.41,.81,litSide);
+  vec3 fringeTone=mix(vec3(.42,.35,.68),vec3(.87,.002,.122),rix);
+  float electric=(1.-rix)*smoothstep(.10,.36,pigment.b-pigment.r)*smoothstep(.1,.68,1.-pigment.r*4.);
+  fringeTone=mix(fringeTone,vec3(.006,.033,.98),electric);
+  float valueHair=dot(pigment,mix(vec3(.28,.35,.37),vec3(.87,.04,.09),rix));
+  vec3 painted=fringeTone*mix(.39,1.33,smoothstep(.02,.78,valueHair))*(.64+.41*broad);
+  outgoingLight=mix(outgoingLight,painted*fmLight,fringe*mix(.55,.76,rix));
+  float colourShift=.26*(1.-broad)+.33*parting+.29*edge*fringe-.18*glint;
+  outgoingLight*=1.+mane*(fibre-.10-colourShift);
+  outgoingLight+=spark*mane*fmLight*(.058*thin+.035*glint)*(.20+.80*broad);
+  float brightest=slash*cut*(.19+.81*layer);
+  float secondCut=fmLine(height-3.15,.64)*smoothstep(.0,.53,broken)*cut;
+  vec3 keySpark=mix(vec3(.87,.82,1.),vec3(1.,.75,.71),rix);
+  outgoingLight+=fringe*fmLight*(spark*(.042*bloom+.092*bloom*cut)
+       +keySpark*(1.01*brightest+.38*secondCut))*(.48+.52*lightRim);
   float glancing=pow(1.-facing,4.6);
   float edgeCatch=smoothstep(-.18,.56,normal.x+.3*normal.y);
   vec3 backlight=mix(vec3(.32,.42,.82),phaseRim*12.,edgeCatch);
@@ -112,9 +128,9 @@ const finish = /* glsl */`
 `
 export function performerShader(shader,light,isBody,character){
   shader.uniforms.fmLight=light
-  const bind='varying vec3 fmBind;\n'
+  const bind='varying vec3 fmBind;\nvarying vec3 fmBindNormal;\n'
   const fabricAttr=isBody ? 'attribute vec4 _fm_shade;\n'+setup : ''
-  const origin=isBody ? 'fmBind = position; fmFabric = _fm_shade;' : 'fmBind = position;'
+  const origin='fmBind = position; fmBindNormal = normal;' + (isBody ? ' fmFabric = _fm_shade;' : '')
   shader.vertexShader=bind+fabricAttr+shader.vertexShader.replace(
     '#include <begin_vertex>', '#include <begin_vertex>\n'+origin
   )

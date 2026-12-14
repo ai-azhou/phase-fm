@@ -51,7 +51,9 @@ if(viewer){
   const blocks=new Map()
   for(const [key,[mime,data,codec]] of Object.entries(pack)){
     const item='window.PHASE_PACK['+JSON.stringify(key)+']'
-    const limit=mime==='video/mp4'?131072:6800000
+    // 36 KiB of video per base64 block keeps the shared opening frames
+    // reusable up to each grade's cut, with room for the new face meshes.
+    const limit=mime==='video/mp4'?49152:6800000
     for(let start=0;start<data.length;start+=limit){
       const slice=data.slice(start,start+limit)
       const video=mime==='video/mp4'

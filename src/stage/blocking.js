@@ -165,11 +165,11 @@ export function placeActors(actors,shadows,options) {
         roll=mix(.026,.048,beat)
         target.x+=height*mix(.007,-.013,beat)
       }else{
-        yaw=part===0?mix(.038,-.151,beat):mix(-.175,.023,beat)
-        span*=part===0?mix(1.06,.994,beat):mix(1.02,.948,beat)
+        yaw=part===0?mix(.003,-.120,beat):mix(-.134,.004,beat)
+        span*=part===0?mix(.993,.932,beat):mix(.969,.897,beat)
         target.x+=height*mix(.002,.026,beat)
-        tilt=mix(-.078,-.024,beat)
-        roll=mix(.043,.067,beat)
+        tilt=mix(-.067,-.020,beat)
+        roll=mix(.047,.058,beat)
       }
     }
   } else if (part===2) {

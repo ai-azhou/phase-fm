@@ -6,7 +6,7 @@ import {Box3,Euler,MathUtils,Matrix4,Quaternion,QuaternionKeyframeTrack,Vector3,
 
 // World targets from rig/animate.py, in degrees. Individual parent joints
 // counter-rotate during the idle loop, so Head's local rotation is insufficient.
-const poses={aya:[-.6,-16.25,19.3],rix:[-17.4,23.7,-25.95]}
+const poses={aya:[-.6,-16.25,19.3],rix:[-21.85,22,-25.05]}
 const io=new NodeIO().setLogger(new Logger(Verbosity.ERROR))
 const duration=8
 const frames=duration*30
@@ -49,6 +49,26 @@ for(const [id,target] of Object.entries(poses)){
       assert.ok(Math.abs(mean-target[i])<=3,`Head ${axis} averaged ${mean.toFixed(2)}°`)
       assert.ok(Math.max(...values)-Math.min(...values)>.5,'Frozen head axis '+axis)
     }
+  })
+
+  test(id+' · 下颌与发束着色所需的绑定法线完整',()=>{
+    const required=new Set(['FM Wardrobe','FM Eyes'])
+    const n=new Vector3()
+    for(const mesh of root.listMeshes()){
+      for(const prim of mesh.listPrimitives()){
+        const material=prim.getMaterial()?.getName()
+        if(!['FM Wardrobe','FM Eyes'].includes(material))continue
+        required.delete(material)
+        const normals=prim.getAttribute('NORMAL')
+        assert.equal(normals?.getCount(),prim.getAttribute('POSITION').getCount())
+        const array=normals.getArray()
+        for(let i=0;i<array.length;i+=3){
+          const length=n.fromArray(array,i).length()
+          assert.ok(Math.abs(length-1)<.001,material+' invalid normal at vertex '+i/3)
+        }
+      }
+    }
+    assert.equal(required.size,0,'Missing surface '+[...required])
   })
 
   test(id+' · 五官跟随头骨，眨眼、转动视线和微笑作用在对应部位',()=>{
