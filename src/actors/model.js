@@ -55,7 +55,7 @@ function prepare(scene,performer) {
       shader.uniforms.phaseRim = rim
       Object.assign(shader.uniforms, ghostU)
       if (stageInk.has(material)) {
-        performerShader(shader,fmLight,material.name==='FM Wardrobe')
+        performerShader(shader,fmLight,material.name==='FM Wardrobe',performer)
         shader.fragmentShader=hologram+shader.fragmentShader
         return
       }
@@ -67,7 +67,7 @@ function prepare(scene,performer) {
          #include <opaque_fragment>`
       )
     }
-    material.customProgramCacheKey = () => stageInk.has(material) ? 'phase-ink-1-'+material.name : 'phase-rim-1'
+    material.customProgramCacheKey = () => stageInk.has(material) ? 'phase-ink-2-'+performer+'-'+material.name : 'phase-rim-1'
   }
   return (t, grade, light, ghost, ghostColor) => {
     fmLight.value=light
@@ -186,7 +186,8 @@ export async function modelActor(spec) {
   }
 
   try {
-    const lightModel = prepare(gltf.scene,['aya','rix'].includes(gltf.asset?.extras?.phasePerformer))
+    const character = gltf.asset?.extras?.phasePerformer
+    const lightModel = prepare(gltf.scene,['aya','rix'].includes(character) ? character : null)
     animation = animateModel(gltf, spec)
     animation.tick(0, 0, true)
     root.updateMatrixWorld(true)
@@ -197,7 +198,6 @@ export async function modelActor(spec) {
     const { nodes, rigged, reverse } = animation.rig
     // Bind-space cue points on the two studio outfits are children of the
     // physical monitors and sample pad. A user's own file needs no markers.
-    const character = gltf.asset?.extras?.phasePerformer
     const cueNode = gltf.scene.getObjectByName('FM_Equipment')
     const framing = cueNode && ['aya','rix'].includes(character)
       ? { character, cue: new Vector3() } : null

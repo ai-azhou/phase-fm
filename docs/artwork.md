@@ -61,6 +61,20 @@ const luna = {
 
 调裁片时从小幅度开始。`wave` 为角速度，单位是弧度每秒。`phase` 为初始相位，`drop` 控制摆动弯度，`twist` 控制扭转和前后摆动。把衣角的角速度调得略低于发丝，避免同步摆动。用传入的时间和登场时刻计算位移，以便预览、跳转到指定帧和导出能得到相同姿态。
 
+## 模型面部与舞台打光
+
+绫和莉希的 GLB 在 `public/actors/`，原文件名和角色 ID 保持一致。两人仍然默认以立绘出场。修改前可先保留一份 GLB，再在相同的 S 级近景观察转头、闭眼、视线移动和唇角变化。
+
+| 参数 | 调整位置 |
+| --- | --- |
+| 眼型与眉睫、嘴唇、露齿、发束 | 两份 GLB 的面部网格与 `FM Eyes`。眼睛的虹膜纹理与眼睑形态分开。表情目标顺序是 `Blink`、`Glance`、`Smile`。重新导出时保留 `FM Idle` 以及表情通道。 |
+| 刘海投影和眼窝底色 | 身体网格的 `COLOR_0` 存放随网格移动的局部阴影。保留归一化顶点色，避免眉眼、鼻尖和面颊之间的明暗过渡丢失。 |
+| 发丝与材质分区 | [performer.js](../src/actors/performer.js) 根据 `_FM_SHADE` 区分发丝、皮肤、五金和角色。发丝从绑定姿态取样，检查转头时的闪烁和远景锯齿。 |
+| 脸部光色 | [complexion.js](../src/actors/complexion.js) 在绑定坐标中定位鼻梁、鼻底、下唇和颧侧，以视空间法线调节光强。单位为身高的千分之一。改头部比例后同步核对两组眼心原点和嘴部高度。 |
+| 适用对象 | [model.js](../src/actors/model.js) 检查模型的 `asset.extras.phasePerformer` 和材质名。其他模型走通用渲染。保留单独的角色着色器缓存键，避免三人组复用到另一位的脸部坐标。 |
+
+`node --test tests/performer-colour.test.mjs` 会读取 GLB 内的顶点色、遮罩、表情目标和动画通道。运行 `node tests/p2-proof.mjs` 后，可在 `tests/shots/cast-proof/` 查看正面、侧面、近景和缩略图。站内截图见 [绫](gallery/aya-compare.jpg) 和 [莉希](gallery/rix-compare.jpg)。
+
 ## 验证
 
 在项目根目录安装依赖并启动开发服务器。下列浏览器检查使用本机 Chrome 和临时浏览器上下文。

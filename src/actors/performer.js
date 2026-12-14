@@ -1,3 +1,5 @@
+import {complexion,portraitTools} from './complexion.js'
+
 // The two local stage models carry an independent material mask. Strand
 // directions live in the rest pose so that head turns and ponytail bones do
 // not slide the highlights over the albedo. All other models use stock PBR.
@@ -10,7 +12,6 @@ const controls = /* glsl */`
 `
 const setup = /* glsl */`
   varying vec4 fmFabric;
-  varying vec3 fmBind;
 `
 const fabric = /* glsl */`
   float mane=fmFabric.r;
@@ -47,12 +48,12 @@ const ink = /* glsl */`
   vec3 pigment=diffuseColor.rgb;
   float key = dot(normal,normalize(vec3(-.48,.47,.81)));
   float soft = clamp(key*.68+.40,0.,1.);
-  float lightBand = smoothstep(.035,.29,key);
+  float lightBand = smoothstep(.001+.024*flesh,.26+.115*flesh,key);
   float fill = .24*soft + .76*lightBand;
   vec3 side=mix(vec3(.44,.43,.67),vec3(.79,.55,.56),flesh);
   vec3 value=mix(side,vec3(1.03,.994,.998),fill);
   vec3 inkColor=pigment*(value+vec3(.055,.016,.01)*flesh)*fmLight;
-  float mixAmount = clamp(.36 + .17*mane + .38*flesh - .34*hardware,.08,.84);
+  float mixAmount = clamp(.36 + .17*mane + .46*flesh - .34*hardware,.08,.85);
   outgoingLight=mix(outgoingLight,inkColor,mixAmount);
   float grey=dot(outgoingLight,vec3(.22,.69,.09));
   outgoingLight=max(vec3(0.),mix(vec3(grey),outgoingLight,1.095+.022*mane));
@@ -69,7 +70,28 @@ const hair = /* glsl */`
   float textile=(sin(weft)*antialiasedInk(weft)+.56*sin(yarn)*antialiasedInk(yarn))*.035;
   outgoingLight*=1.+mane*fibre+cotton*textile;
   vec3 streak=spark*(.012*strandGleam+.041*band*strandGleam+.058*band*crescent);
+  float strandOcclusion=(.46-.26*sin(stroke*.33)-.20*cos(stroke*.71))*k;
+  float darkHair=1.-smoothstep(.025,.24,key);
+  outgoingLight*=1.-mane*(.135+.19*darkHair+.097*strandOcclusion);
   outgoingLight+=streak*mane*fmLight;
+  // Directed glints on the curved fringe. Follow the lock normals and
+  // break the band into fine strokes, with derivatives for the wide shots.
+  vec3 q=basePoint*1000.;
+  float fringe=smoothstep(-37.,-12.,q.y)*smoothstep(-11.,7.,q.z)*
+      (1.-smoothstep(34.,57.,abs(q.x)))*mane;
+  float phase=(q.x+.008*q.x*q.y-.0019*q.y*q.y)*2.8+.65*sin(.61*q.y+.176*q.x);
+  float teeth=antialiasedInk(phase);
+  float groove=.59+.41*sin(phase+.32*sin(phase*1.732));
+  float taper=dot(normal,normalize(vec3(-.19,.39,.9)))+.03*sin(phase*.28);
+  float height=q.y-mix(1.4,6.4,rix)+q.x*q.x*.0065-.065*q.x+.37*sin(.52*q.x);
+  float groups=sin(.55*q.x+.34*sin(1.8*q.x));
+  float shard=sin(phase*.62+.58*groups);
+  float stripe=fmLine(height+.59*groups+.26*shard,.52+.21*shard);
+  stripe+=.28*exp(-height*height*.14);
+  float hairs=teeth*groove;
+  float lustre=(.16+.84*hairs)*stripe*smoothstep(.60,.9,taper)*(.59+.41*groups);
+  outgoingLight*=1.-fringe*.21*hairs;
+  outgoingLight+=fringe*mix(vec3(.58,.64,.94),vec3(1.,.44,.54),rix)*lustre*fmLight*.65;
   float glancing=pow(1.-facing,4.6);
   float edgeCatch=smoothstep(-.18,.56,normal.x+.3*normal.y);
   vec3 backlight=mix(vec3(.32,.42,.82),phaseRim*12.,edgeCatch);
@@ -88,13 +110,15 @@ const finish = /* glsl */`
   outgoingLight = phaseScan(outgoingLight,silhouette,-vViewPosition.xy);
   #include <opaque_fragment>
 `
-export function performerShader(shader,light,isBody){
+export function performerShader(shader,light,isBody,character){
   shader.uniforms.fmLight=light
-  if(isBody){
-    shader.vertexShader='attribute vec4 _fm_shade;\n'+setup+shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nfmBind = position; fmFabric = _fm_shade;'
-    )
-  }
-  shader.fragmentShader=controls+(isBody?setup:'')+shader.fragmentShader.replace(
-    '#include <opaque_fragment>',(isBody?fabric:expression)+ink+(isBody?hair:'')+finish)
+  const bind='varying vec3 fmBind;\n'
+  const fabricAttr=isBody ? 'attribute vec4 _fm_shade;\n'+setup : ''
+  const origin=isBody ? 'fmBind = position; fmFabric = _fm_shade;' : 'fmBind = position;'
+  shader.vertexShader=bind+fabricAttr+shader.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\n'+origin
+  )
+  const face=expression+(character==='rix'?'float rix=1.;':'float rix=0.;')
+  shader.fragmentShader=bind+controls+portraitTools+(isBody?setup:'')+shader.fragmentShader.replace(
+    '#include <opaque_fragment>', (isBody?fabric:face)+ink+(isBody?hair:'')+complexion+finish)
 }

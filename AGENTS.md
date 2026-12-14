@@ -16,6 +16,7 @@
 | 入口换图、加特效 | `public/ui/cover.webp` 是 1672 × 941 的底图。`src/scene/cover-motion.js` 的轮廓、耳机、发丝、天线和频谱坐标相对原图。`cover-vinyl.js` 绘制黑胶纹路与反光 | 新构图要重画注册点和遮罩，即使像素尺寸相同也要对位。其他尺寸自动退回轻视差。移动指针到四角，检查边缘、唱片遮挡和文字可读性 |
 | 换主角、发饰、动作或近景 | 先看 [立绘说明](docs/artwork.md) 和 [图层示例](examples/README.md)。`src/core/pool.js` 关联文件和卡片，`src/actors/image.js` 负责合成，`cels.js`、`wind.js`、`filaments.js`、`eyelids.js` 负责局部动作 | `node tests/cels-proof.mjs`。检查双眼、发根、衣摆、鞋底，三人同框后切左右脸和中景，单人另看配饰特写 |
 | 改奶蛙 | `examples/透明立绘/bobo*.png` 是全身和高清近景原图。`src/actors/bobo.js` 用像素坐标定位眼睛和耳机，`cels.js` 定义竖向飘带，`src/stage/blocking.js` 定义耳罩和面部镜头 | `npm run proof -- bobo double`。检查耳机高光、两眼闭合、切回全身和紧接着的三人 S。重画角色后重新校正两套坐标 |
+| 调整绫和莉希的模型面部 | 先读 [模型面部与舞台打光](docs/artwork.md#模型面部与舞台打光)，检查 `model.js`、`performer.js`、`complexion.js` 和两份 GLB 的独立顶点色 | 运行 `node --test tests/performer-colour.test.mjs` 及 `node tests/p2-proof.mjs`，同时检查单人和同组两位 3D，保留立绘默认选项 |
 | 接入模型 | GLB 和缩略图在 `public/actors/`。用 `withModel()` 给内置立绘加备用版本。检查 `src/actors/model.js`、`rig.js`、`loader.js` 和 [制作说明](tools/actors-guide.md) | 切换回立绘再重载，检查动作、取景和同组其他人。运行 `node tests/actors-qa.mjs http://127.0.0.1:5280/tests/actors-qa.html` |
 | 改电视开场、落针、S 预告 | `tools/reel/lens.js` 管镜头，`vinyl.js` 管唱机，`src/core/reel.js` 选片。先按 [分镜说明](docs/direction.md) 试帧，再重建对应 MP4 | 跑 `npm run test:shots`。连续看含 S、全 B、最高 A、再含 S 四轮，注意金光、最后的等级闪切和电视塔 |
 | 改换卡速度或 S 特写 | `src/stage/rotation.js` 积分角速度，`index.js` 合成轨道、俯仰和视角，`blocking.js` 定义站位与切镜。统一时钟在 `src/core/timing.js` | 检查 `spin` 和 `portrait`。过塔一刻两边的角度、速度和背景一致，前后都有位移。连抽 S 时从特写退回全景，仍需一次连续转场 |
