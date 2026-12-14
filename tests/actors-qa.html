@@ -1,0 +1,273 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><link rel="icon" href="data:,"><title>Actor checks</title></head><body>
+<script type="module">
+import * as T from 'three'
+import { createActor, inspectImage, inspectModel } from '../src/actors/index.js'
+import { createDefaultContainer, write, VK_FORMAT_R8G8B8A8_UNORM } from 'three/addons/libs/ktx-parse.module.js'
+import { actorVersion, builtins } from '../src/core/pool.js'
+const tests=[]
+const note=(name,condition)=>{if (!condition) throw new Error(name);tests.push(name)}
+const close=(a,b,eps=1e-5)=>Math.abs(a-b)<eps
+const actor=spec=>createActor({kind:'model',id:'test',src:'/actors/nix.glb',...spec})
+const blobURL=async url=> URL.createObjectURL(await (await fetch(url)).blob())
+
+function glb(json,data=[]) {
+ const enc=new TextEncoder().encode(JSON.stringify(json))
+ const len=Math.ceil(enc.length/4)*4,bin=Math.ceil(data.length/4)*4
+ const array=new Uint8Array(20+len+(bin?bin+8:0))
+ const view=new DataView(array.buffer)
+ for(const [i,k] of [0x46546c67,2,array.length,len,0x4e4f534a].entries())view.setUint32(i*4,k,true)
+ array.fill(32,20,20+len)
+ array.set(enc,20)
+ if(bin) {
+  view.setUint32(20+len,bin,true)
+  view.setUint32(24+len,0x004e4942,true)
+  array.set(data,28+len)
+ }
+ return new Blob([array],{type:'model/gltf-binary'})
+}
+function basicData(){
+ const points=new Float32Array([-.2,0,0,.2,0,0,0,1.8,0])
+ const json={asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],accessors:[{componentType:5126,count:3,type:'VEC3',bufferView:0,min:[-.2,0,0],max:[.2,1.8,0]}],bufferViews:[{buffer:0,byteLength:36}],buffers:[{byteLength:36}]}
+ return {json,bin:new Uint8Array(points.buffer)}
+}
+function rigAsset(version=1,names='std') {
+ const {json,bin}=basicData()
+ const bones=[
+   ['hips','Hips',0,[0,.83,0]],['spine','Spine',1,[0,.21,0]],['chest','Spine1',2,[0,.2,0]],['neck','Neck',3,[0,.22,0]],['head','Head',4,[0,.15,0]],
+   ['leftUpperArm','LeftArm',3,[.18,.11,0]],['leftLowerArm','LeftForeArm',6,[.3,0,0]],['leftHand','LeftHand',7,[.3,0,0]],
+   ['rightUpperArm','RightArm',3,[-.18,.11,0]],['rightLowerArm','RightForeArm',9,[-.3,0,0]],['rightHand','RightHand',10,[-.3,0,0]],
+   ['leftEye','LeftEye',5,[.04,.08,.12]],['rightEye','RightEye',5,[-.04,.08,.12]]
+ ]
+ json.scenes[0].nodes.push(1)
+ for(const [i,[token,name,parent,translation]] of bones.entries()){
+  json.nodes.push({name:names==='mixamo'?'mixamorig:'+name:'v'+i,translation})
+  if(parent)(json.nodes[parent].children ||= []).push(i+1)
+ }
+ if(names!=='mixamo') {
+  if(version===1)json.extensions={VRMC_vrm:{humanoid:{humanBones:Object.fromEntries(bones.map(([name],i)=>[name,{node:i+1}]))}}}
+  else json.extensions={VRM:{humanoid:{humanBones:bones.map(([bone],i)=>({bone,node:i+1}))}}}
+  json.extensionsUsed=[version===1?'VRMC_vrm':'VRM']
+ }
+ return glb(json,bin)
+}
+function art(w=200,h=300,paint=true){
+ const canvas=document.createElement('canvas')
+ canvas.width=w;canvas.height=h
+ const g=canvas.getContext('2d')
+ g.fillStyle='#ff4161'
+ if (paint)g.fillRect(w*.2,h*.1,w*.6,h*.8)
+ return canvas.toDataURL()
+}
+function checkSettled(root) {
+ root.updateMatrixWorld(true)
+ const p=[]
+ root.traverse(n=>{if(n.isBone)p.push(...n.matrixWorld.toArray())})
+ return p
+}
+window.tests=tests
+window.check=async draco=>{
+ const blob=await blobURL('/actors/nix.glb')
+ const animated=await actor({src:blob})
+ URL.revokeObjectURL(blob)
+ note('Animated blob imports', animated.info.animations.length===3 && animated.info.rigged && !animated.info.warnings.length)
+ note('Initial normalization',close(animated.height,1.8)&&Math.abs(animated.face.x)<.06&&animated.face.y>1.45)
+ animated.update({time:1.3})
+ const p=checkSettled(animated.root)
+ animated.update({time:2.51})
+ const q=checkSettled(animated.root)
+ animated.update({time:1.3})
+ const p2=checkSettled(animated.root)
+ note('Replay deterministic',p.every((x,i)=>close(x,p2[i],1e-7)))
+ note('Embedded motion',p.some((x,i)=>!close(x,q[i],.04)))
+ animated.update({time:1.3+4.8})
+ const p3=checkSettled(animated.root)
+ note('Loop closes',p.every((x,i)=>close(x,p3[i],.0001)))
+ animated.update({time:1.3})
+ animated.setAnimation('Cue · 监听',.25)
+ animated.update({time:1.3})
+ const hold=checkSettled(animated.root)
+ note('Clip change starts at previous pose',hold.every((x,i)=>close(x,p[i],1e-6)))
+ animated.update({time:1.43})
+ const halfway=checkSettled(animated.root)
+ note('Transition moves',halfway.some((x,i)=>!close(x,p[i],.005)))
+ animated.update({time:1.57})
+ const end=checkSettled(animated.root)
+ const direct=await actor({animation:'Cue · 监听'})
+ direct.update({time:1.57})
+ const end2=checkSettled(direct.root)
+ note('Transition converges',end.every((x,i)=>close(x,end2[i],.008)))
+ direct.dispose()
+ for(const [i,name] of animated.info.animations.entries()){
+  animated.setAnimation(name,0)
+  let ymin=1e3,ymax=-1e3,yground=0
+  for(let frame=0;frame<=12;frame++){
+   animated.update({time:[4.8,3.2,5.6][i]*frame/12})
+   animated.root.updateMatrixWorld(true)
+   const bounds=new T.Box3().setFromObject(animated.root,true)
+   ymin=Math.min(ymin,bounds.max.y);ymax=Math.max(ymax,bounds.max.y)
+   yground=Math.max(yground,Math.abs(bounds.min.y))
+  }
+  note(name+' feet anchored '+yground.toFixed(6),yground<.0012&&ymin>1.65&&ymax<1.88)
+ }
+ animated.setAnimation('still',0)
+ animated.update({time:1})
+ const first=checkSettled(animated.root)
+ animated.update({time:3.5})
+ note('Still pose holds',checkSettled(animated.root).every((v,i)=>close(v,first[i])))
+ animated.dispose()
+ animated.dispose()
+ note('Dispose is idempotent',!animated.root.children.length)
+ for(const [name,rig] of [['nix-rig',true],['nix-static',false]]){
+  const local=await actor({src:'/tests/actors-models/'+name+'.glb',scale:1.15,yaw:30})
+  note(name+' rig recognition',local.info.rigged===rig&&!local.info.animations.length)
+  note(name+' scaling',close(local.height,2.07))
+  local.dispose()
+ }
+ for(const mode of ['vrm0','vrm1','mixamo']){
+  const b=await actor({src:rigAsset(mode==='vrm0'?0:1,mode)})
+  note(mode+' standards recognized',b.info.rigged)
+  b.update({time:3.5})
+  b.root.updateMatrixWorld(true)
+  const left=b.root.getObjectByName(mode==='mixamo'?'mixamorigLeftHand':'v7')
+  const right=b.root.getObjectByName(mode==='mixamo'?'mixamorigRightHand':'v10')
+  note(mode+' symmetric T-pose lowered',left&&right&&left.getWorldPosition(new T.Vector3()).y<1&&right.getWorldPosition(new T.Vector3()).y<1)
+  b.dispose()
+ }
+ for(const uri of ['./foreign.png','https://example.invalid/blocked.png','blob:foreign','file:///blocked.png']){
+  const {json,bin}=basicData()
+  json.images=[{uri}]
+  let rejected=false
+  try {await actor({src:glb(json,bin)})}catch(e){rejected=e.message.includes('外部')}
+  note('No external file '+uri,rejected)
+ }
+ let rejected=false
+ try {await actor({src:new Blob(['invalid'])})}catch{rejected=true}
+ note('Bad GLB rejected',rejected)
+ const img=art(), alt=art(400,350)
+ const spec={kind:'image',id:'',src:img,hair:img,cloth:img,blink:img,portrait:alt,portraitBlink:alt,face:[.45,.2],faceSize:.1}
+ const illustrated=await createActor(spec)
+ note('2D layers and profile',illustrated.flat&&!illustrated.info.warnings.length&&close(illustrated.info.width,.9,.01)&&close(illustrated.face.y,1.575,.01))
+ const layers=illustrated.root.children[0].children
+ illustrated.update({time:1.25,shot:'detail',active:true,ghost:.35})
+ note('Portrait and eyelid in sync',!layers[0].visible && layers[1].visible && layers[1].material.uniforms.blinkAmount.value>.6)
+ illustrated.update({time:1.25,shot:'face',active:false})
+ note('Inactive uses main art',layers[0].visible && !layers[1].visible)
+ const u=layers[0].material.uniforms
+ note('Hair and cloth rotate independently',u.hairCS.value.distanceTo(u.clothCS.value)>.0001)
+ illustrated.dispose()
+ const i=await inspectImage({...spec,portraitBlink:img})
+ note('Dimension mismatch detected',i.warnings.length===1 && i.suggestedPortraitFace.length===2)
+ rejected=false
+ try {await inspectImage({src:art(20,20,false)})}catch{rejected=true}
+ note('Empty art rejected',rejected)
+ const crew=builtins.find(c=>c.id==='crew').actors
+ for(const member of crew) {
+  if(member.id==='aya'||member.id==='rix'){
+   const model=await createActor(actorVersion(member,'model'))
+   note(member.id+' animated model',!model.flat&&model.info.rigged&&model.info.animations.includes('FM Idle')&&!model.info.warnings.length)
+   const sample=time=>{
+    model.update({time,grade:'S',shot:'face',active:true})
+    return checkSettled(model.root)
+   }
+   const first=sample(4.25),next=sample(6.25),loop=sample(12.25)
+   note(member.id+' rig moves',first.length>0&&first.some((x,i)=>Math.abs(x-next[i])>.001))
+   note(member.id+' eight-second loop',first.every((x,i)=>close(x,loop[i],.0001)))
+   model.dispose()
+  }
+  // Default cel artwork keeps the three independent eyelid schedulers.
+  const a=actorVersion(member,'image')
+  const b=await createActor(a)
+  const [body,portrait]=b.root.children[0].children
+  b.update({time:{rix:5.63,jin:10.74,aya:15.75}[a.eyelids],shot:'face',active:true})
+  note(a.id+' detailed eyelid frame',portrait.material.uniforms.eyelidFrame.value>=10)
+  b.dispose()
+ }
+ if(draco?.length){
+  const {json}=basicData()
+  delete json.accessors[0].bufferView
+  json.extensionsUsed=json.extensionsRequired=['KHR_draco_mesh_compression']
+  json.meshes[0].primitives[0].extensions={KHR_draco_mesh_compression:{bufferView:0,attributes:{POSITION:0}}}
+  json.buffers[0].byteLength=json.bufferViews[0].byteLength=draco.length
+  const b=await actor({src:glb(json,draco)})
+  note('Bundled Draco decoder',close(b.height,1.8))
+  b.dispose()
+ }
+ {
+  const data=new Uint8Array(37)
+  data[0]=0xa0
+  data.fill(255,33)
+  const {json,bin}=basicData()
+  json.extensionsRequired=json.extensionsUsed=['EXT_meshopt_compression']
+  json.buffers[0].byteLength=bin.length+data.length
+  json.bufferViews.push({buffer:0,byteLength:12,byteOffset:36,byteStride:4,extensions:{EXT_meshopt_compression:{
+    buffer:0,byteOffset:36,byteLength:37,byteStride:4,count:3,mode:'ATTRIBUTES',filter:'NONE'
+  }}})
+  json.accessors.push({componentType:5121,type:'VEC4',count:3,normalized:true,bufferView:1})
+  json.meshes[0].primitives[0].attributes.COLOR_0=1
+  const b=await actor({src:glb(json,[...bin,...data])})
+  let mesh
+  b.root.traverse(x=>{if(x.isMesh)mesh=x})
+  note('Bundled Meshopt decoder',mesh.geometry.attributes.color.getW(2)===1)
+  b.dispose()
+ }
+ {
+  const {json,bin}=basicData()
+  const ktx=createDefaultContainer()
+  Object.assign(ktx,{vkFormat:VK_FORMAT_R8G8B8A8_UNORM,pixelWidth:2,pixelHeight:2,levelCount:1})
+  ktx.levels=[{levelData:new Uint8Array(16).fill(255),uncompressedByteLength:16}]
+  const data=write(ktx)
+  json.extensionsRequired=json.extensionsUsed=['KHR_texture_basisu','KHR_materials_unlit']
+  json.buffers[0].byteLength=bin.length+data.length
+  json.bufferViews.push({buffer:0,byteLength:data.length,byteOffset:36})
+  json.images=[{bufferView:1,mimeType:'image/ktx2'}]
+  json.textures=[{extensions:{KHR_texture_basisu:{source:0}}}]
+  json.materials=[{extensions:{KHR_materials_unlit:{}},pbrMetallicRoughness:{baseColorTexture:{index:0}}}]
+  json.meshes[0].primitives[0].material=0
+  const b=await actor({src:glb(json,[...bin,...data])})
+  let mesh
+  b.root.traverse(x=>{if(x.isMesh)mesh=x})
+  note('Embedded KTX2 image',mesh.material.map?.image?.width===2)
+  const camera=new T.PerspectiveCamera(43,1,.01,8)
+  camera.position.set(0,.9,3)
+  const scene=new T.Scene(),renderer=new T.WebGLRenderer({antialias:false,alpha:true})
+  renderer.setSize(96,96)
+  scene.add(b.root)
+  b.update({time:1.1,ghost:1})
+  renderer.render(scene,camera)
+  const pixel=new Uint8Array(4),context=renderer.getContext()
+  context.readPixels(48,48,1,1,context.RGBA,context.UNSIGNED_BYTE,pixel)
+  note('Unlit hologram compiles',pixel[3]>0 && pixel[2]>pixel[0])
+  b.dispose()
+  note('GL resource disposal',!renderer.info.memory.geometries && !renderer.info.memory.textures)
+  const layered=await createActor(spec)
+  scene.add(layered.root)
+  layered.update({time:1.25,ghost:.3})
+  renderer.render(scene,camera)
+  context.readPixels(48,48,1,1,context.RGBA,context.UNSIGNED_BYTE,pixel)
+  note('All image layers compile together',pixel[3]>0&&pixel[0]>pixel[2])
+  layered.dispose()
+  note('Layer resource disposal',!renderer.info.memory.geometries && !renderer.info.memory.textures)
+  renderer.dispose()
+  renderer.forceContextLoss()
+ }
+ {
+  const {json,bin}=basicData()
+  json.buffers[0].byteLength=72
+  json.bufferViews.push({buffer:0,byteLength:36,byteOffset:36})
+  json.accessors.push({componentType:5126,count:3,type:'VEC3',bufferView:1,min:[0,0,0],max:[0,0,0]})
+  json.meshes[0].weights=[0]
+  json.meshes[0].extras={targetNames:['EyeBlink']}
+  json.meshes[0].primitives[0].targets=[{POSITION:1}]
+  const b=await actor({id:'',src:glb(json,[...bin,...new Uint8Array(36)])})
+  let mesh
+  b.root.traverse(x=>{if(x.isMesh)mesh=x})
+  b.update({time:1.25})
+  note('Blink morph target',mesh.morphTargetInfluences[0]>.97)
+  b.update({time:1.62})
+  note('Morph returns to rest',mesh.morphTargetInfluences[0]===0)
+  b.dispose()
+ }
+ return tests
+}
+window.ready=true
+</script></body></html>

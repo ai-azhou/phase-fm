@@ -1,0 +1,29 @@
+/* The private viewer draws a floating toolbar over the bottom 88 CSS px.
+   Keep touch targets above it, while allowing the picture to fill the rest. */
+:root {
+  --shelf-room: 94px;
+  --stage-offset: clamp(0px,calc(109px - 8.1dvh),var(--shelf-room));
+}
+:root:fullscreen,:root:has(:fullscreen){--shelf-room:0px;--stage-offset:0px}
+#radio:not(.turned){padding-bottom:var(--stage-offset)}
+#radio:not(.turned) #console{width:min(100%,calc((100dvh - var(--stage-offset)) * 16 / 9))}
+#radio.turned{padding-right:var(--shelf-room)}
+dialog,#workbench,#mp4{inset:0 0 var(--shelf-room);margin:auto;max-height:calc(100dvh - var(--shelf-room) - 22px)}
+.studio-modal,.export-panel{max-height:calc(100dvh - var(--shelf-room) - 26px)}
+.preview-screen{max-height:max(126px,calc(100dvh - var(--shelf-room) - 268px))}
+@media(max-aspect-ratio:5/6){
+  #radio:not(.turned){padding-bottom:var(--shelf-room)}
+  #radio:not(.turned) #console{width:100vw}
+}
+@media(max-width:840px){
+  .preview-screen{max-height:max(126px,calc(100dvh - var(--shelf-room) - 235px))}
+}
+@media(max-width:620px){
+  #workbench{height:calc(100dvh - var(--shelf-room));max-height:none}
+  .studio-modal{max-height:100%}
+  .preview-screen{max-height:none}
+}
+@media(orientation:landscape) and (max-height:570px){
+  dialog,#workbench,#mp4,.studio-modal,.export-panel{max-height:calc(100dvh - var(--shelf-room))}
+  .preview-screen{height:max(92px,calc(100dvh - var(--shelf-room) - 149px));max-height:none}
+}

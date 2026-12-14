@@ -1,0 +1,97 @@
+{
+  "units": "m",
+  "up": "+Y",
+  "front": "+Z",
+  "origin": "rear center",
+  "profiles": [
+    {
+      "file": "aya-dial.glb",
+      "root": "AyaDial",
+      "dimensions_m": [
+        0.100865,
+        0.06471,
+        0.01796
+      ],
+      "attachments_m": {
+        "AyaDial_Grip_L": [
+          0.037,
+          0.008,
+          0.0086
+        ],
+        "AyaDial_DialAxis": [
+          0.0185,
+          0,
+          0.01796
+        ]
+      },
+      "animation": "Idle · AyaDial",
+      "loop_seconds": 4,
+      "tracks": 8,
+      "embeddedTextures": 4,
+      "triangles": 3996,
+      "bytes": 747428,
+      "sha256": "1824055a4d9ec5581d78aef2d1dfb82ea7c624284322823b4a72ae00bb05307a"
+    },
+    {
+      "file": "rix-pad.glb",
+      "root": "RixPad",
+      "dimensions_m": [
+        0.13,
+        0.113185,
+        0.02954
+      ],
+      "attachments_m": {
+        "RixPad_Grip_R": [
+          -0.047,
+          -0.015,
+          0.013
+        ],
+        "RixPad_Cable": [
+          0.041,
+          -0.0567,
+          0.012
+        ]
+      },
+      "animation": "Idle · RixPad",
+      "loop_seconds": 4,
+      "tracks": 10,
+      "embeddedTextures": 3,
+      "triangles": 3742,
+      "bytes": 617312,
+      "sha256": "fadb76401c615e229c954c986f5257e31d9efcc4951cf3cdb75bf411f7e8e899"
+    },
+    {
+      "file": "jin-radio.glb",
+      "root": "JinRadio",
+      "dimensions_m": [
+        0.13445,
+        0.08205,
+        0.03043
+      ],
+      "attachments_m": {
+        "JinRadio_StrapLeft": [
+          -0.06283,
+          0,
+          0.01516
+        ],
+        "JinRadio_StrapRight": [
+          0.06283,
+          0,
+          0.01516
+        ],
+        "JinRadio_Chest": [
+          0,
+          0,
+          0
+        ]
+      },
+      "animation": "Idle · JinRadio",
+      "loop_seconds": 4,
+      "tracks": 6,
+      "embeddedTextures": 3,
+      "triangles": 4106,
+      "bytes": 863096,
+      "sha256": "d5e53dce50719ea31eac0afb623a5daa7ac4253454a421843e6ce3caae7d4bc5"
+    }
+  ]
+}

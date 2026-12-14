@@ -1,0 +1,34 @@
+{
+  "name": "phase-fm",
+  "version": "1.0.0",
+  "description": "午夜调频 · 可编排的十连演出与 MP4 工作台",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "proof": "node tests/direction-proof.mjs",
+    "test:shots": "node tests/forecast.mjs && node tests/media/joins.mjs",
+    "dev": "vite --host 127.0.0.1 --port 5280",
+    "build": "vite build --base=./",
+    "preview": "vite preview --host 127.0.0.1 --port 5288",
+    "standalone": "node tools/pack.mjs",
+    "check": "node tests/flow-play.mjs",
+    "site": "npm run build && node tools/site.mjs"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@mediabunny/aac-encoder": "^1.66.7",
+    "fflate": "^0.8.4",
+    "h264-mp4-encoder": "^1.0.12",
+    "lit": "^3.3.3",
+    "lucide": "^1.91.0",
+    "mediabunny": "^1.66.7",
+    "playwright": "^1.56.1",
+    "three": "^0.180.0",
+    "vite": "^7.2.7"
+  },
+  "private": true,
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

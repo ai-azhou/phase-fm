@@ -1,0 +1,82 @@
+# 替换人物与调整分层演出
+
+## 先在网页试图
+
+进入「卡池工作台」→「素材库」→「制作新卡」，上传透明 PNG 或 WebP。也可复制改编「夜航电台」，逐个替换中央、左侧、右侧的人物。素材和编排保存在当前浏览器。要让其他人克隆后也能使用，请把获得授权的素材放入工程，按下文登记。
+
+1. **全身图**　建议从 1024 × 1536 开始，画全发梢和鞋底，去掉地影和背景。点双眼之间，拖动「脸部大小」使定位圈贴合脸部。单图上限为每边 8192 像素、总计 2400 万像素。纹理长边超过 4096 像素时会缩小。
+2. **精细立绘**　单张上传不会自动拆层。可分别添加「头发」「衣摆」「闭眼」，三张图与全身图同尺寸、同原点。底图去除会摆动的发束和衣摆，补齐其下方的身体。在连接处留少量重叠。闭眼层用肤色盖住底图的睁眼部分，再画眼皮和睫毛。合成顺序由后至前为底图、衣摆、闭眼、头发。
+3. **高清近景**　允许独立画幅，建议保留肩部、耳饰与两侧余量。重新点选双眼并调整定位圈。「近景闭眼」跟近景图对齐。未提供近景时会用全身图推近。
+4. **试演**　依次看近景、切回全身、三人同框。确认双眼没有跳位，发丝远离瞳孔，眨眼时没有重影，衣摆不会露出缺口，鞋底与地影贴合。调整人物相对身高时用「舞台大小」。
+
+如使用 GLB 或 VRM，可直接替换任意角色位。静态网格、带骨骼的人形和带动作片段的模型均可导入。请内嵌贴图，并检查动作循环。骨骼命名和动作选择见 [角色素材与模型动作接入指南](../tools/actors-guide.md)。
+
+## 内置素材在哪里
+
+[卡池定义](../src/core/pool.js) 中的人物默认都是 `kind: 'image'`。全身图在 `public/cast/<id>.webp`，高清近景另有 `<id>-face.webp`。三人卡的数组次序为中央、左、右。S 和 A 限人物，B 可以是人物或物件。B 级黄标唱机仍然是独立 3D 物件。
+
+| 素材 | 全身图层 | 近景 | 备选 3D |
+| --- | --- | --- | --- |
+| S 绫 `aya` | 马尾、衣角、飘带、发丝、眨眼 | 发丝、眼睑、饰品闪光 | 有 |
+| S 莉希 `rix` | 左发束、飘带、发丝、眨眼 | 发束、发丝、眼睑、饰品闪光 | 有 |
+| S 烬 `jin` | 后衣摆、刘海、飘带、发丝、眨眼 | 刘海、发丝、眼睑、饰品闪光 | — |
+| A 诺瓦 `nova` | 双辫、发丝、飘带 | 沿用全身 | — |
+| A NIX-08 `nix` | 头盔频谱、独立闭眼层 `nix-blink.webp` | 沿用全身 | 有 |
+| B 伊可 `echo` | 鬓发、发丝、飘带 | 沿用全身 | — |
+
+`withModel(image, animations)` 把 `public/actors/<id>.glb` 及同名 WebP 缩略图注册为备选版本。网页中点「3D 模型」切换，源码中调用 `actorVersion(spec, 'model')`，切回用 `actorVersion(spec, 'image')`。两版共用一个抽位，切换时分别保留取景、图层和模型动作。旧卡和历史回放保留保存时的版本。
+
+只有重新制作 NIX 的模型或打灯时才需要运行 `node tools/nix-plate.mjs`。此脚本会临时使用本机 5375 端口，从 `public/actors/nix.glb` 生成并覆盖 `public/cast/nix.webp` 和 `nix-blink.webp`。改变头盔位置后请同步校正 [image.js](../src/actors/image.js) 的 `NIX_DISPLAY` 区域。
+
+## 在源码中增加角色
+
+可以先用网页试演，记下两张图各自的脸部位置和大小。下例演示在 `src/core/pool.js` 内新增人物，需要先放入相应文件并在 `builtins` 数组中加入 `person('luna', 'S', '露娜', luna)`。
+
+```js
+const luna = {
+  ...actor('露娜', 'luna', [.50, .12], .095, [.49, .30], .22),
+  cel: null,
+  eyelids: null,
+  hair: './cast/luna-hair.webp',
+  cloth: './cast/luna-cloth.webp',
+  blink: './cast/luna-blink.webp',
+  portraitBlink: './cast/luna-face-blink.webp'
+}
+```
+
+- `actor()` 会读取 `luna.webp` 和 `luna-face.webp`。没有近景时省略最后两个实参及 `portraitBlink`。没有的图层请删掉对应字段。保留原角色 ID 换原画时也先将 `cel`、`eyelids` 设为 `null`，以免继承旧画坐标。
+- 原点是包含透明边距的图片左上角。全身 `face` 和近景 `portraitFace` 是双眼中点的 `[x / 图宽, y / 图高]`。脸高分别除以各自图高，得到 `faceSize` 和 `portraitFaceSize`。若有旧版卡片需要回放，给新角色使用独立的 ID 和文件名，保留旧文件。
+- 若需让新人物也能切换模型，把定义包装成 `withModel(luna, ['Idle'])` 并在 `person()` 中使用其返回值。动作名要与 GLB 完全相同。自助上传的模型会自动读取片段。
+
+## 微调内置人物
+
+| 文件 | 可以调整的内容 |
+| --- | --- |
+| [cels.js](../src/actors/cels.js) | `patterns[id]` 为全身，`patterns[id + '-face']` 为近景。每行 `[x, top, bottom]` 以原图像素描述一个纵向截面，第一行为固定根部，之后 x 必须单调。两侧和最末端均应穿过透明区，各裁片不得交叠。将主体精确开孔后，裁片与主体使用同一张贴图。 |
+| [wind.js](../src/actors/wind.js) 和 [filaments.js](../src/actors/filaments.js) | 前者定义全身，后者定义近景。发丝 `strands` 是三次贝塞尔的四对像素坐标，最后两项为宽度系数和 `ink` 色号。闪光 `flares` 是 `[x, y, 半径]`，半径不超过 32 的闪光跟随眼睛开合。飘带 `straps` 使用底色、高光色、宽度和四对曲线坐标。 |
+| [eyelids.js](../src/actors/eyelids.js) | 12 帧眼睑。每组 `full`、`detail` 定义图宽、图高及眼部矩形 x、y、宽、高。`open`、`closed`、`cover` 从外眼角画向内眼角。`beats` 按秒安排眨眼时刻。 |
+| [image.js](../src/actors/image.js) | 载入、图层合成、着色、相机定位及更新入口。内置裁片仅对 `cel === id` 的 1024 × 1536 全身素材启用，上传主图或另配头发、衣摆时使用自制图层。内置近景裁片还依赖匹配的近景眼睑配置。 |
+
+调裁片时从小幅度开始。`wave` 为角速度，单位是弧度每秒。`phase` 为初始相位，`drop` 控制摆动弯度，`twist` 控制扭转和前后摆动。把衣角的角速度调得略低于发丝，避免同步摆动。用传入的时间和登场时刻计算位移，以便预览、跳转到指定帧和导出能得到相同姿态。
+
+## 验证
+
+在项目根目录安装依赖并启动开发服务器。下列浏览器检查使用本机 Chrome 和临时浏览器上下文。
+
+```sh
+npm ci
+npm run dev
+```
+
+另开终端，在项目根目录运行以下命令。若 Vite 显示了不同端口，请替换 5280。
+
+```sh
+node --test tests/p2-library.test.mjs
+PORT=5280 node tests/cels-proof.mjs
+node tests/actors-qa.mjs http://127.0.0.1:5280/tests/actors-qa.html
+TARGET=http://127.0.0.1:5280/ node tests/flow-performers.mjs
+MOBILE=1 TARGET=http://127.0.0.1:5280/ node tests/flow-performers.mjs
+PORT=5280 node tests/p2-proof.mjs
+```
+
+`tests/shots/cels/` 会生成六名内置人物、三张高清特写与 `report.json`。检查发根固定、裁片边缘透明度、贴图覆盖面积、同一时刻回放一致，且隔离载入这些人物时没有 GLB 请求。新增人物请在 [cels-proof.mjs](../tests/cels-proof.mjs) 登记 ID 并按对应图层写断言。最后一项单独检查绫和莉希的备选模型。

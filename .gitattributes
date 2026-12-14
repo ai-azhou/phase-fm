@@ -1,0 +1,13 @@
+* text=auto
+*.glb binary
+*.woff2 binary
+*.ttf binary
+*.mp3 binary
+*.mp4 binary
+*.wav binary
+*.png binary
+*.jpg binary
+*.webp binary
+# Keep vendor releases and license formatting intact.
+public/fonts/SIL-*.txt -whitespace
+tools/lan/qrcodegen.py -whitespace

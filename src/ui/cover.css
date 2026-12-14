@@ -1,0 +1,55 @@
+/* The outer glow extends the cover beyond its 16:9 aperture. Touch controls
+   remain DOM buttons, and none of these layers can intercept input. */
+@media (prefers-reduced-motion:no-preference) {
+  #radio[data-view=home] .ambient {
+    animation:cover-spill 13.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes cover-spill {
+  from{transform:translate3d(-3%,1.4%,0) scale(1.04)}
+  to{transform:translate3d(5%,-3.5%,0) scale(1.13)}
+}
+@media (max-aspect-ratio:5/6) {
+  #radio:not(.turned) .ambient {position:fixed}
+  #radio[data-view=home]:not(.turned)::before,
+  #radio[data-view=home]:not(.turned)::after {
+    content:"";position:fixed;pointer-events:none;z-index:-1;border-radius:50%;aspect-ratio:1;
+    width:120vw;top:-93vw;left:-24vw;opacity:.44;
+    border:1px solid #fff59e5c;
+    box-shadow:0 0 0 5vw #fff8b415,0 0 0 7vw #ffec600d,0 0 0 15vw #fff8b40f;
+  }
+  #radio[data-view=home]:not(.turned)::after {
+    top:auto;bottom:-104vw;left:19vw;
+    border-color:#89b3ff54;box-shadow:0 0 0 5vw #5680fe1c,0 0 0 13vw #5d6dff0f;
+  }
+  #radio[data-view=home] .mobile-start {
+    position:relative;isolation:isolate;overflow:hidden;
+  }
+  #radio[data-view=home] .mobile-start::after {
+    content:"";position:absolute;inset:-2px auto -2px 0;width:12%;z-index:-1;
+    pointer-events:none;transform:skewX(-30deg) translateX(-200%);
+    background:#ffffdc91;box-shadow:12px 0 #fff000,20px 0 #fffad373;
+  }
+  #radio[data-view=home] .portrait-heading span {order:-1}
+  #radio[data-view=home] .portrait-heading::before {
+    content:"";flex:1;height:17px;margin-inline:6%;opacity:.65;
+    background:repeating-linear-gradient(90deg,#fff7ba 0 2px,transparent 2px 5px);
+    clip-path:polygon(0 45%,10% 37%,14% 10%,21% 39%,30% 31%,40% 46%,47% 28%,50% 0,60% 36%,70% 41%,82% 12%,89% 42%,100% 45%,100% 55%,89% 58%,82% 88%,70% 59%,60% 64%,50% 100%,47% 72%,40% 54%,30% 69%,21% 61%,14% 90%,10% 63%,0 55%);
+  }
+}
+@media (max-aspect-ratio:5/6) and (prefers-reduced-motion:no-preference) {
+  #radio[data-view=home]:not(.turned)::before {animation:cover-echo 6.9s ease-in-out infinite alternate}
+  #radio[data-view=home]:not(.turned)::after {animation:cover-echo 6.9s -3.45s ease-in-out infinite alternate-reverse}
+  #radio[data-view=home] .mobile-start::after {animation:cover-gloss 5.175s ease-in-out infinite}
+  #radio[data-view=home] .mobile-start svg:first-child {animation:cover-rotate 1.8s linear infinite}
+  #radio[data-view=home] .portrait-heading::before {animation:cover-levels .8625s ease-out infinite}
+}
+@keyframes cover-rotate {to{transform:rotate(1turn)}}
+@keyframes cover-echo {to{transform:scale(1.17);opacity:.16}}
+@keyframes cover-gloss {24%,100%{transform:skewX(-30deg) translateX(1050%)}}
+@keyframes cover-levels {
+  0%,100%{transform:scaleY(.6)}
+  14%{transform:scaleY(1)}
+  43%{transform:scaleY(.44)}
+  58%{transform:scaleY(.83)}
+}

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Phase FM / Actor proof</title>
+<style>*{margin:0;display:block} head,script{display:none} body{background:#142338;} canvas{display:block;max-width:100%}</style>
+</head><body>
+<script type="module">
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { imageActor } from '../src/actors/image.js'
+
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true})
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera(35,16/9,.01,100)
+renderer.setSize(1280,720)
+document.body.appendChild(renderer.domElement)
+const mapMaker = new THREE.PMREMGenerator(renderer)
+const room = new RoomEnvironment()
+scene.environment = mapMaker.fromScene(room).texture
+room.dispose()
+mapMaker.dispose()
+scene.environmentIntensity = .38
+scene.background = new THREE.Color(0x142238)
+scene.add(new THREE.HemisphereLight(0xe5edff,0x8d83a6,1.15))
+for (const [color,k,x,y,z] of [[0xfff8f4,2,-2,4,3],[0x97aaff,.55,3,2,1],[0xff71cb,1.1,1.5,2,-2]]) {
+  const l = new THREE.DirectionalLight(color,k)
+  l.position.set(x,y,z)
+  scene.add(l)
+}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.MeshStandardMaterial({color:0x26394c,roughness:.8}))
+floor.rotation.x = -Math.PI/2
+floor.position.y = -.001
+scene.add(floor)
+const pad = new THREE.Mesh(new THREE.RingGeometry(.6,.605,128),new THREE.MeshBasicMaterial({color:0xff84d9}))
+pad.rotation.x = -Math.PI/2
+scene.add(pad)
+const marker = new THREE.Mesh(new THREE.SphereGeometry(.008,24,16),new THREE.MeshBasicMaterial({color:0x00ff44,depthTest:false,transparent:true}))
+marker.renderOrder = 99
+scene.add(marker)
+
+window.art = {
+  rix: {id:'rix',kind:'image',src:'/cast/rix.webp',face:[.506,.094],faceSize:.1},
+  jin: {id:'jin',kind:'image',src:'/cast/jin.webp',face:[.56,.069],faceSize:.095},
+  nix: {id:'nix',kind:'model',src:'/actors/nix.glb'}
+}
+window.loadActor = async (name,patch={}) => {
+  window.actor?.dispose()
+  const spec = {...art[name],...patch}
+  const actor = window.actor = await (spec.kind === 'image' ? imageActor(spec) : (await import('../src/actors/index.js')).createActor(spec))
+  scene.add(actor.root)
+  window.frame()
+  return {info:actor.info,face:actor.face.toArray(),height:actor.height,faceSize:actor.faceSize,flat:actor.flat}
+}
+window.frame = ({time=3.6,angle=0,mark=false,shot='wide',grade='A',light=1,focus,offset=0,depth=1,w=1280,h=720,bg=0x142238,animation,ghost=0}={}) => {
+  const actor = window.actor
+  if (renderer.domElement.width!==w || renderer.domElement.height!==h) renderer.setSize(w,h)
+  camera.aspect = w/h
+  actor.root.rotation.y = angle * Math.PI/180
+  actor.update({time,shot,grade,light,active:true,animation,camera,ghost})
+  const head = actor.face.clone().applyQuaternion(actor.root.quaternion)
+  marker.position.copy(head)
+  marker.position.z += .02
+  marker.visible = mark
+  const close = shot==='detail'||shot==='face'
+  const target = close ? head : new THREE.Vector3(0,shot==='mid' ? 1.2 : .94,0)
+  if (focus) target.set(...focus)
+  camera.fov = close ? 28 : shot==='wide' ? 53 : 35
+  if (shot==='wide') camera.position.set(0,.16,2.92*depth)
+  else if (close) camera.position.set(target.x,head.y+offset,Math.max(.18,actor.faceSize*4.8)*depth+target.z)
+  else camera.position.set(target.x,target.y+offset,(shot==='mid'?2:3.4)*depth)
+  camera.lookAt(target)
+  camera.updateProjectionMatrix()
+  scene.background.set(bg)
+  renderer.render(scene,camera)
+  const bounds = new THREE.Box3().setFromObject(actor.root,true)
+  const b = bounds.min.y
+  return {ground:b,top:bounds.max.y,tri:renderer.info.render.triangles,draws:renderer.info.render.calls,textures:renderer.info.memory.textures}
+}
+window.capture = p => {window.frame(p);return renderer.domElement.toDataURL()}
+window.ready = true
+</script>
+</body></html>

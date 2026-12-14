@@ -1,0 +1,9 @@
+<!doctype html><base href="/"><link rel="icon" href="data:,"><meta charset="utf-8"><style>*{padding:0;margin:0}body{background:black}canvas{width:100%;display:block}</style><canvas width="1920" height="1080"></canvas><script type=module>
+import {fonts} from '../src/scene/paint.js'
+import {createCover} from '../src/scene/cover.js'
+await fonts()
+const cover=await createCover()
+let c=document.querySelector('canvas').getContext('2d')
+window.test=(time=3,params={})=>{cover.draw(c,{t:time,...params})}
+test()
+</script>

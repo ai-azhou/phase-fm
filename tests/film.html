@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><base href="/"><link rel="icon" href="data:,"><meta charset="utf-8"></head><body style="margin:0;background:#000">
+<script type="module">
+import {createCover} from '../src/scene/cover.js'
+import {fonts} from '../src/scene/paint.js'
+import {Studio} from '../src/scene/studio.js'
+import {builtins,draw,defaults} from '../src/core/pool.js'
+import {makeFilm,makeVideo} from '../src/core/film.js'
+import {resolveRun} from '../src/core/storage.js'
+import {PROFILES} from '../src/core/timing.js'
+await fonts()
+const cover=await createCover()
+let studio,cur
+window.config=async function(profile='high',slots=[],custom=[]){
+  studio?.dispose()
+  const options=PROFILES[profile]||{width:1280,height:720,fps:60}
+  studio=new Studio(options.width,options.height,profile==='standard')
+  const config=defaults()
+  slots.forEach((s,i)=>{if(s)config.slots[i]=s})
+  const run=resolveRun(draw(config,builtins.concat(custom),()=>.456))
+  cur={studio,run,cover,...options}
+  window.film=await makeFilm(cur)
+  return {duration:film.track.duration,grade:film.track.grades,firstTimes:film.track.cards.map(c=>c.start),end:film.track.results}
+}
+window.frame=async function(t,quality=.95) {
+ const c=await film.render(t);return c.toDataURL('image/jpeg',quality).split(',')[1]
+}
+window.movie=async function(silent=false) {
+ const out=await makeVideo({...cur,silent,onProgress: (p)=>{window.progress=p}})
+ const a=document.createElement('a');a.href=URL.createObjectURL(out);a.download="screening.mp4";a.click();return {size:out.size}
+}
+</script></body></html>
