@@ -4,6 +4,8 @@
 
 **[快速开始](#在本机运行) · [换角色](#先看一轮再换一个人) · [分镜表](docs/direction.md) · [交给 Agent 改造](AGENTS.md) · [素材许可](ASSETS.md)**
 
+想看我们从零做的时候用的原始提示词，在 [docs/prompts.md](docs/prompts.md)。用这个工程不需要它。
+
 *A local-first gacha studio for custom 2D artwork and animated 3D characters. Arrange a ten-pull or roll with configurable odds, then export a 60 fps video with audio.*
 
 ![入口画面，午夜电台与黑胶唱机](docs/cover.jpg)
